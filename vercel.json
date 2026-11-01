@@ -4,7 +4,8 @@
   "services": {
     "frontend": {
       "root": "frontend/numu-source",
-      "outputDirectory": "."
+      "runtime": "node",
+      "entrypoint": "server.js"
     },
     "backend": {
       "root": "backend",
