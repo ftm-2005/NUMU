@@ -1,7 +1,8 @@
 
-const API_URL = window.location.port === "4173"
-  ? "http://127.0.0.1:8000/api"
-  : "/api";;
+const API_URL =
+  ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? "http://127.0.0.1:8000/api"
+    : "/api";
 
 export async function apiRequest(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {

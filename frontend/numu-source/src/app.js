@@ -105,15 +105,27 @@ async function loadPinnedAgents() {
 }
 
 
+
 async function loadMarketStocks() {
   marketLoading = true;
   marketError = "";
 
   try {
     const result = await getStocks();
-    marketStocks = result.stocks;
+
+    marketStocks = Array.isArray(result)
+      ? result
+      : Array.isArray(result?.stocks)
+        ? result.stocks
+        : [];
+
+    console.log("QSE stocks loaded:", marketStocks.length);
+
   } catch (error) {
+    marketStocks = [];
     marketError = error.message;
+    console.error("Unable to load QSE stocks:", error);
+
   } finally {
     marketLoading = false;
   }
