@@ -1,3 +1,7 @@
+import {
+  renderHomeAgentSummary,
+  renderPinnedAgents
+} from "./pinned-agents.js";
 import { stocks, lessons, units, defaultLeagues, joinableLeagues, rules } from './data.js';
 import { cleanCompleted, isChallengeUnlocked, playRound, validatePicks, earnedBadges, qatarDateKey, nextLockTime, formatCountdown, makeInviteCode, validateLeagueName, filterStocks, gradeQuiz } from './model.js';
 import { sanitizeEngagement, getProgress, getQatarGreeting, validateAuth, nameFromEmail } from './engagement.js';
@@ -5,17 +9,135 @@ import { icon, logo } from './icons.js';
 import { esc, initials, renderHome, renderLearn, renderPlayer, renderMarkets, renderStock, stockRows, renderCompete, renderReasonForm, renderLeaderboard } from './views.js';
 import { renderLogin, renderNotifications, renderProfile } from './engagement-views.js';
 import { renderAgents, agentReply } from './agents.js';
+import {
+  renderQseMarket,
+  renderQseRows
+} from "./qse-market.js";
+import {
+  getPortfolio,
+  getStocks,
+  buyStock,
+  sellStock,
+  askMusaid,
+  getPinnedAgents,
+  pinStock,
+  unpinStock,
+  chatWithStockAgent
+} from "./api.js";
+import { renderHomeMarket } from "./home-market.js";
+
+import { renderPortfolio } from "./portfolio.js";
 
 const STORAGE_KEY = 'namaa-orange-v1';
 const PROFILE_KEY = 'namaa-engagement-v1';
 const SESSION_KEY = 'namaa-session-v2';
-const routes = ['home', 'learn', 'markets', 'compete', 'leaderboard', 'agents'];
-const nav = [['home', 'Home', 'home'], ['learn', 'Learn', 'book'], ['markets', 'Markets', 'chart'], ['compete', 'Compete', 'target'], ['leaderboard', 'Leaderboard', 'trophy'], ['agents', 'Agents', 'sparkles']];
+
+const routes = [
+  'home',
+  'learn',
+  'markets',
+  'portfolio',
+  'compete',
+  'leaderboard',
+  'agents'
+];
+
+const nav = [
+  ['home', 'Home', 'home'],
+  ['learn', 'Learn', 'book'],
+  ['markets', 'Markets', 'chart'],
+  ['portfolio', 'Portfolio', 'chart'],
+  ['compete', 'Compete', 'target'],
+  ['leaderboard', 'Leaderboard', 'trophy'],
+  ['agents', 'Agents', 'sparkles']
+];
 
 const freshChallenge = (round, completed) => ({ round, mode: isChallengeUnlocked(completed) ? 'ranked' : 'practice', picks: [], reasons: {}, status: 'open', result: null, reviewed: false });
 const defaultState = () => ({ completedLessons: [], perfectLessons: [], activityDays: [], events: [], history: [], leagues: structuredClone(defaultLeagues), challenge: freshChallenge(1, []) });
 
 let state = loadState();
+let wallet = null;
+let walletError = "";
+
+let pinnedAgents = [];
+let pinnedAgentsLoading = false;
+let pinnedAgentsError = "";
+
+let selectedPinnedSymbol = null;
+let pinnedChats = {};
+
+let marketStocks = [];
+let marketError = "";
+let marketLoading = false;
+
+
+
+async function loadPinnedAgents() {
+  pinnedAgentsLoading = true;
+  pinnedAgentsError = "";
+
+  try {
+    const result = await getPinnedAgents();
+    pinnedAgents = result.agents || [];
+
+    if (
+      !pinnedAgents.some(
+        agent => agent.symbol === selectedPinnedSymbol
+      )
+    ) {
+      selectedPinnedSymbol = pinnedAgents[0]?.symbol || null;
+    }
+
+  } catch (error) {
+    pinnedAgentsError = error.message;
+    console.error("Unable to load agents:", error);
+
+  } finally {
+    pinnedAgentsLoading = false;
+  }
+
+  if (
+    session === "app" &&
+    ["home", "portfolio", "agents"].includes(route())
+  ) {
+    render();
+  }
+}
+
+
+async function loadMarketStocks() {
+  marketLoading = true;
+  marketError = "";
+
+  try {
+    const result = await getStocks();
+    marketStocks = result.stocks;
+  } catch (error) {
+    marketError = error.message;
+  } finally {
+    marketLoading = false;
+  }
+
+  if (
+    ["home", "markets"].includes(route()) &&
+    session === "app"
+  ) {
+    render();
+  }
+}
+
+async function loadWallet() {
+  try {
+    walletError = "";
+    wallet = await getPortfolio();
+  } catch (error) {
+    walletError = error.message;
+  }
+
+  if (route() === "portfolio" && session === "app") {
+    render();
+  }
+}
 let engagement = load(PROFILE_KEY, sanitizeEngagement);
 const REMEMBER_KEY = 'numu-remember-v1';
 let session = (() => { try { return sessionStorage.getItem(SESSION_KEY) === 'app' || localStorage.getItem(REMEMBER_KEY) === 'yes' ? 'app' : 'login'; } catch { return 'login'; } })();
@@ -54,11 +176,29 @@ function render() {
   if (session !== 'app') { document.title = 'Welcome to NUMU'; root.innerHTML = renderLogin(engagement, auth); return; }
   const r = route(), p = progress();
   document.title = `${nav.find(n => n[0] === r)[1]} · NUMU`;
-  const page = r === 'home' ? renderHome(state, p, { name: engagement.name, greeting: getQatarGreeting(), you: you(p) })
+  const page = r === 'home' ? renderHome(state, p, {
+        name: engagement.name,
+        greeting: getQatarGreeting(),
+        you: you(p)
+      }) +
+      renderHomeAgentSummary(
+        pinnedAgents,
+        pinnedAgentsLoading,
+        pinnedAgentsError
+      )
     : r === 'learn' ? renderLearn(state, p)
-    : r === 'markets' ? renderMarkets(state, ui)
+    : r === 'markets' ? renderQseMarket(marketStocks, ui, marketLoading, marketError, stocks)
+    : r === 'portfolio' ? renderPortfolio(wallet, walletError, pinnedAgents)
     : r === 'compete' ? renderCompete(state, p, ui)
-    : r === 'agents' ? renderAgents(state, ui)
+    : r === 'agents'
+      ? renderAgents(state, ui) +
+        renderPinnedAgents(
+          pinnedAgents,
+          selectedPinnedSymbol,
+          pinnedChats,
+          pinnedAgentsLoading,
+          pinnedAgentsError
+        )
     : renderLeaderboard(state, p, ui, you(p));
   const links = mobile => nav.map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
   root.innerHTML = `<div class="shell">
@@ -127,15 +267,73 @@ function readAuthForm() {
 }
 
 /* ---------- Agents ---------- */
-function askAgent(text) {
+
+
+async function askAgent(text) {
   const msg = String(text || '').trim();
   if (!msg) return;
+
   const id = ui.agent;
   const chat = (ui.chats[id] ||= []);
-  chat.push({ from: 'you', text: msg }, { from: 'agent', typing: true });
+
+  // Get previous conversation BEFORE adding the new question
+  const history = chat
+    .filter(m => !m.typing && typeof m.text === 'string')
+    .slice(-10)
+    .map(m => ({
+      role: m.from === 'you' ? 'user' : 'assistant',
+      content: m.text
+    }));
+
+  const pending = { from: 'agent', typing: true };
+
+  chat.push(
+    { from: 'you', text: msg },
+    pending
+  );
+
   drawChat();
-  setTimeout(() => { chat.pop(); chat.push({ from: 'agent', ...agentReply(id, msg, state) }); drawChat(); }, 550);
+
+  try {
+    if (id === 'tutor') {
+      // Real OpenAI-powered Musa'id
+      const language = /[\u0600-\u06FF]/.test(msg)
+        ? 'ar'
+        : 'en';
+
+      // Send the question AND previous conversation
+      const response = await askMusaid(
+        msg,
+        language,
+        history
+      );
+      Object.assign(pending, {
+        typing: false,
+        text: response.answer
+      });
+
+    } else {
+      // Other agents still use demo responses
+      const reply = agentReply(id, msg, state);
+
+      Object.assign(pending, {
+        typing: false,
+        ...reply
+      });
+    }
+
+  } catch (error) {
+    Object.assign(pending, {
+      typing: false,
+      text: "Musa'id is temporarily unavailable. Please try again."
+    });
+
+    console.error('Agent request failed:', error);
+  }
+
+  drawChat();
 }
+
 function drawChat() {
   if (route() !== 'agents') return;
   render();
@@ -159,7 +357,7 @@ function refreshAfterPick(t, fromModal) {
   else document.querySelector(focusSel)?.focus({ preventScroll: true });
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   if (e.target.classList.contains('backdrop')) { closeModal(); return; }
   const b = e.target.closest('[data-action]');
   if (!b) return;
@@ -172,7 +370,112 @@ document.addEventListener('click', e => {
   else if (a === 'player-back') { player.step = Math.max(0, player.step - 1); drawPlayer(); }
   else if (a === 'choose') { const l = lessons.find(x => x.id === player.lessonId); player.answers[player.step - l.cards.length] = Number(b.dataset.index); drawPlayer(); }
   else if (a === 'check-answer') { const l = lessons.find(x => x.id === player.lessonId); player.checked[player.step - l.cards.length] = true; drawPlayer(); }
+  else if (a === 'pin-agent') {
+    const symbol = id.trim().toUpperCase();
+
+    // Prevent repeated clicks while the request runs.
+    b.disabled = true;
+
+    try {
+      const isPinned = pinnedAgents.some(
+        agent => agent.symbol === symbol
+      );
+
+      if (isPinned) {
+        await unpinStock(symbol);
+        toast(`${symbol} agent unpinned.`);
+      } else {
+        await pinStock(symbol);
+        toast(`${symbol} AI agent pinned!`);
+      }
+
+      const result = await getPinnedAgents();
+      pinnedAgents = result.agents;
+
+      render();
+
+    } catch (error) {
+      b.disabled = false;
+      toast(error.message);
+    }
+
+    return;
+  }
   else if (a === 'stock') { const st = stocks.find(s => s.ticker === id); openModal(st.name, renderStock(st, state), 'stock-modal'); }
+  else if (a === 'qse-stock') {
+    const stock = marketStocks.find(s => s.symbol === id);
+
+    if (!stock) {
+      toast('Stock not found.');
+      return;
+    }
+
+    const price = Number(stock.price).toFixed(3);
+
+    openModal(stock.company, `
+      <div class="stock-details">
+
+        <div class="stock-detail-top">
+          <span class="ticker-mark">
+            ${esc(stock.symbol)}
+          </span>
+
+          <div>
+            <p class="muted">${esc(stock.symbol)}</p>
+            <p class="big-price">QAR ${price}</p>
+          </div>
+        </div>
+
+        <p class="fine">
+          Snapshot price only. No real trading.
+        </p>
+
+        <form id="portfolio-trade-form">
+          <input
+            type="hidden"
+            name="symbol"
+            value="${esc(stock.symbol)}"
+          >
+
+          <label for="trade-quantity">
+            Number of shares
+          </label>
+
+          <input
+            id="trade-quantity"
+            type="number"
+            name="quantity"
+            min="1"
+            step="1"
+            value="1"
+            required
+          >
+
+          <div class="page-actions" style="margin-top:20px">
+            <button
+              class="btn btn-primary"
+              type="submit"
+              name="side"
+              value="buy"
+            >
+              Buy shares
+            </button>
+
+            <button
+              class="btn btn-ghost"
+              type="submit"
+              name="side"
+              value="sell"
+            >
+              Sell shares
+            </button>
+          </div>
+        </form>
+
+      </div>
+    `, 'stock-modal');
+  }
+
   else if (a === 'toggle-pick') { togglePick(id); refreshAfterPick(id, b.dataset.from === 'modal'); }
   else if (a === 'market-sector') { ui.sector = id; render(); document.querySelector(`[data-action="market-sector"][data-id="${id}"]`)?.focus(); }
   else if (a === 'pick-sector') { ui.pickSector = id; render(); document.querySelector(`[data-action="pick-sector"][data-id="${id}"]`)?.focus(); }
@@ -213,56 +516,306 @@ document.addEventListener('click', e => {
   else if (a === 'auth-mode') { auth = { mode: id, errors: {}, values: {}, notice: '', showPassword: false }; render(); document.querySelector('#auth-name, #auth-email')?.focus(); }
   else if (a === 'toggle-password') { auth.showPassword = !auth.showPassword; const input = document.querySelector('#auth-password'); if (input) input.type = auth.showPassword ? 'text' : 'password'; b.textContent = auth.showPassword ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(auth.showPassword)); }
   else if (a === 'forgot-password') { const { password, ...v } = readAuthForm(); auth.values = v; auth.errors = {}; auth.notice = v.email ? `In the live app we'd email a reset link to ${v.email}.` : 'Enter your email first, then tap Forgot password.'; render(); }
+  else if (a === 'open-pinned-agent') {
+    selectedPinnedSymbol = id;
+    location.hash = 'agents';
+    render();
+
+    // Scroll to the pinned agent section
+    document.querySelector('#pinned-chat-form')
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+  }
+
+  else if (a === 'select-pinned-agent') {
+    selectedPinnedSymbol = id;
+    render();
+  }
+
 });
 
-document.addEventListener('submit', e => {
+
+document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, data = new FormData(f);
+
+  // NEW: Virtual portfolio buying and selling
+  if (f.id === 'portfolio-trade-form') {
+    const symbol = String(data.get('symbol') || '')
+      .trim()
+      .toUpperCase();
+
+    const quantity = Number(data.get('quantity'));
+    const side = e.submitter?.value;
+
+    if (!symbol) {
+      toast('Enter a stock symbol.');
+      return;
+    }
+
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      toast('Enter a valid number of shares.');
+      return;
+    }
+
+    if (!['buy', 'sell'].includes(side)) {
+      toast('Choose Buy or Sell.');
+      return;
+    }
+
+    try {
+      const result = side === 'buy'
+        ? await buyStock(symbol, quantity)
+        : await sellStock(symbol, quantity);
+
+      wallet = result.portfolio;
+      walletError = '';
+
+      if (overlay.innerHTML) {
+        closeModal();
+      }
+
+      render();
+
+      toast(
+        `${side === 'buy' ? 'Bought' : 'Sold'} ` +
+        `${quantity} shares of ${symbol}`
+      );
+    } catch (error) {
+      toast(error.message);
+    }
+
+    return;
+  }
+
+  if (f.id === "pinned-chat-form") {
+    const symbol = String(data.get("symbol") || "")
+      .trim()
+      .toUpperCase();
+
+    const question = String(data.get("text") || "").trim();
+
+    if (!question) return;
+
+    const chat = (pinnedChats[symbol] ||= []);
+
+    // Previous messages only, not the current question
+    const history = chat
+      .filter(m => !m.typing && m.text)
+      .slice(-10)
+      .map(m => ({
+        role: m.from === "you" ? "user" : "assistant",
+        content: m.text
+      }));
+
+    const pending = { from: "agent", typing: true };
+
+    chat.push(
+      { from: "you", text: question },
+      pending
+    );
+
+    selectedPinnedSymbol = symbol;
+    render();
+
+    try {
+      const language = /[\u0600-\u06FF]/.test(question)
+        ? "ar"
+        : "en";
+
+      const response = await chatWithStockAgent(
+        symbol,
+        question,
+        language,
+        history
+      );
+
+      Object.assign(pending, {
+        typing: false,
+        text: response.answer
+      });
+
+    } catch (error) {
+      Object.assign(pending, {
+        typing: false,
+        text: `Unable to get a response: ${error.message}`
+      });
+    }
+
+    if (route() === "agents") {
+      render();
+      const log = document.querySelector("#pinned-chat-log");
+      if (log) log.scrollTop = log.scrollHeight;
+    }
+
+    return;
+  }
+
+
+  // EXISTING: Login and signup
   if (f.id === 'login-form' || f.id === 'signup-form') {
     const mode = f.id === 'login-form' ? 'login' : 'signup';
     const v = readAuthForm();
     const check = validateAuth(mode, v);
+
     if (!check.valid) {
       const { password, ...safe } = v;
-      auth = { ...auth, mode, values: safe, errors: check.errors, notice: '' }; render();
-      const pw = document.querySelector('#auth-password'); if (pw && password) pw.value = password; // kept in the field only, never saved
-      document.querySelector('[aria-invalid="true"]')?.focus(); return;
+      auth = { ...auth, mode, values: safe, errors: check.errors, notice: '' };
+      render();
+
+      const pw = document.querySelector('#auth-password');
+      if (pw && password) pw.value = password;
+
+      document.querySelector('[aria-invalid="true"]')?.focus();
+      return;
     }
+
     const email = v.email.trim().toLowerCase();
-    const sameUser = engagement.email === email && engagement.name !== 'Demo investor';
-    const name = mode === 'signup' ? v.name : sameUser ? engagement.name : (nameFromEmail(email) || 'Investor');
-    engagement = sanitizeEngagement({ ...engagement, name, email });
+    const sameUser = engagement.email === email &&
+      engagement.name !== 'Demo investor';
+
+    const name = mode === 'signup'
+      ? v.name
+      : sameUser
+        ? engagement.name
+        : (nameFromEmail(email) || 'Investor');
+
+    engagement = sanitizeEngagement({
+      ...engagement,
+      name,
+      email
+    });
+
     session = 'app';
-    try { sessionStorage.setItem(SESSION_KEY, 'app'); if (v.remember) localStorage.setItem(REMEMBER_KEY, 'yes'); } catch {}
-    auth = { mode: 'login', errors: {}, values: {}, notice: '', showPassword: false };
-    persist(); if (!location.hash) location.hash = 'home'; render(); document.querySelector('#main')?.focus();
-    toast(mode === 'signup' ? `Welcome to NUMU, ${engagement.name}.` : `Welcome back, ${engagement.name}.`);
+
+    try {
+      sessionStorage.setItem(SESSION_KEY, 'app');
+
+      if (v.remember) {
+        localStorage.setItem(REMEMBER_KEY, 'yes');
+      }
+    } catch {}
+
+    auth = {
+      mode: 'login',
+      errors: {},
+      values: {},
+      notice: '',
+      showPassword: false
+    };
+
+    persist();
+
+    if (!location.hash) location.hash = 'home';
+
+    render();
+    loadPinnedAgents();
+    if (route() === "home") {
+      loadMarketStocks();
+    }
+    document.querySelector('#main')?.focus();
+
+    toast(
+      mode === 'signup'
+        ? `Welcome to NUMU, ${engagement.name}.`
+        : `Welcome back, ${engagement.name}.`
+    );
+
   } else if (f.id === 'reason-form') {
     const ch = state.challenge;
     const missing = ch.picks.filter(t => !data.get(t));
-    if (missing.length) { f.querySelector('#reason-error').textContent = `Choose a reason for ${missing.join(', ')}.`; return; }
-    ch.picks.forEach(t => { ch.reasons[t] = data.get(t); });
-    ch.status = 'locked'; markActive(); persist(); closeModal(); render(); window.scrollTo(0, 0); toast('Picks locked in.');
+
+    if (missing.length) {
+      f.querySelector('#reason-error').textContent =
+        `Choose a reason for ${missing.join(', ')}.`;
+      return;
+    }
+
+    ch.picks.forEach(t => {
+      ch.reasons[t] = data.get(t);
+    });
+
+    ch.status = 'locked';
+    markActive();
+    persist();
+    closeModal();
+    render();
+    window.scrollTo(0, 0);
+    toast('Picks locked in.');
+
   } else if (f.id === 'agent-form') {
     askAgent(data.get('text'));
+
   } else if (f.id === 'league-form') {
     const v = validateLeagueName(data.get('name'));
-    if (!v.valid) { f.querySelector('#league-error').textContent = v.error; return; }
+
+    if (!v.valid) {
+      f.querySelector('#league-error').textContent = v.error;
+      return;
+    }
+
     const code = makeInviteCode();
-    state.leagues.push({ id: `l-${code}`, name: v.name, code, members: [], owner: 'you' });
-    ui.scope = `l-${code}`; persist(); closeModal(); render(); toast(`League created. Share code ${code}.`);
+
+    state.leagues.push({
+      id: `l-${code}`,
+      name: v.name,
+      code,
+      members: [],
+      owner: 'you'
+    });
+
+    ui.scope = `l-${code}`;
+    persist();
+    closeModal();
+    render();
+    toast(`League created. Share code ${code}.`);
+
   } else if (f.id === 'join-form') {
-    const code = String(data.get('code') || '').trim().toUpperCase();
+    const code = String(data.get('code') || '')
+      .trim()
+      .toUpperCase();
+
     const found = joinableLeagues.find(l => l.code === code);
-    if (state.leagues.some(l => l.code === code)) { f.querySelector('#join-error').textContent = 'You’re already in that league.'; return; }
-    if (!found) { f.querySelector('#join-error').textContent = 'No league uses that code. Check it with the friend who shared it.'; return; }
-    state.leagues.push(structuredClone(found)); ui.scope = found.id; persist(); closeModal(); render(); toast(`Joined ${found.name}.`);
+
+    if (state.leagues.some(l => l.code === code)) {
+      f.querySelector('#join-error').textContent =
+        'You’re already in that league.';
+      return;
+    }
+
+    if (!found) {
+      f.querySelector('#join-error').textContent =
+        'No league uses that code. Check it with the friend who shared it.';
+      return;
+    }
+
+    state.leagues.push(structuredClone(found));
+    ui.scope = found.id;
+    persist();
+    closeModal();
+    render();
+    toast(`Joined ${found.name}.`);
   }
 });
 
 document.addEventListener('input', e => {
-  if (e.target.id === 'market-search') { ui.query = e.target.value; document.querySelector('#market-list').innerHTML = stockRows(filterStocks(stocks, ui), state, state.challenge.status === 'open'); }
+  if (e.target.id === 'market-search') {
+    ui.query = e.target.value;
+
+    const list = document.querySelector('#market-list');
+
+    if (list) {
+      list.innerHTML = renderQseRows(
+        marketStocks,
+        ui,
+        stocks
+      );
+    }
+  }
 });
+
 document.addEventListener('change', e => {
   if (e.target.id === 'market-sort') { ui.sort = e.target.value; render(); document.querySelector('#market-sort')?.focus(); }
   if (e.target.id === 'pick-sort') { ui.pickSort = e.target.value; render(); document.querySelector('#pick-sort')?.focus(); }
@@ -277,6 +830,48 @@ document.addEventListener('keydown', e => {
     else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
   }
 });
-window.addEventListener('hashchange', () => { if (overlay.innerHTML) closeModal(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => {
+  if (overlay.innerHTML) closeModal();
+
+  render();
+
+  if (route() === "portfolio" && session === "app") {
+    loadWallet();
+    loadPinnedAgents();
+  }
+
+  if (
+    session === "app" &&
+    ["home", "markets"].includes(route())
+  ) {
+    loadMarketStocks();
+  }
+
+  if (
+    session === "app" &&
+    ["home", "agents"].includes(route())
+  ) {
+    loadPinnedAgents();
+  }
+
+  window.scrollTo(0, 0);
+});
 setInterval(() => { const lock = nextLockTime(); document.querySelectorAll('[data-countdown]').forEach(el => { el.textContent = formatCountdown(lock - new Date()); }); }, 30000);
 render();
+if (route() === "portfolio" && session === "app") {
+  loadWallet();
+  loadPinnedAgents();
+}
+if (
+  session === "app" &&
+  ["home", "markets"].includes(route())
+) {
+  loadMarketStocks();
+}
+
+if (
+  session === "app" &&
+  ["home", "agents"].includes(route())
+) {
+  loadPinnedAgents();
+}

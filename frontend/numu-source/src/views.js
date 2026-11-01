@@ -39,7 +39,6 @@ export function renderHome(s, p, ctx) {
   const league = s.leagues[0];
   const board = league ? buildLeaderboard({ you: ctx.you, memberIds: league.members, period: 'week' }).slice(0, 5) : [];
   const term = terms[Math.floor(Date.now() / 86400000) % terms.length];
-  const movers = [...stocks].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 4);
   return `
   <section class="route" aria-labelledby="route-title">
     <div class="route-top"><div><p class="route-kicker">${ctx.greeting}, ${esc(ctx.name)}</p><h1 id="route-title">Today’s route</h1></div><span class="route-count">${doneCount} of 3 done</span></div>
@@ -61,12 +60,6 @@ export function renderHome(s, p, ctx) {
       <h2>Word of the day</h2>
       <p class="term-word">${esc(term.term)}</p><p>${esc(term.meaning)}</p>
       <button class="link" data-action="open-lesson" data-id="${term.lessonId}">Learn it properly</button>
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Market snapshot</h2><span class="tag">Sample prices</span></div>
-      <p class="index-line"><span>${marketSnapshot.name}</span><strong>${marketSnapshot.value.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>${changePill(marketSnapshot.change)}</p>
-      <ul class="movers">${movers.map(st => `<li><button data-action="stock" data-id="${st.ticker}">${tickerMark(st)}<span>${esc(st.name)}</span>${changePill(st.change)}</button></li>`).join('')}</ul>
-      <a class="link" href="#markets">All companies</a>
     </section>
   </div>`;
 }

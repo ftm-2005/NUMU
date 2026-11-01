@@ -1,8 +1,26 @@
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+from api.wallet_routes import router as wallet_router
+from api.tutor_routes import router as tutor_router
+from api.research_routes import router as research_router
+from api.agent_routes import router as agent_router
 
 app = FastAPI(title="NUMU API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:4173",
+                   "http://localhost:4173"],
+    allow_methods=["GET", "POST",  "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
+
+app.include_router(wallet_router)
+app.include_router(tutor_router)
+app.include_router(research_router)
+app.include_router(agent_router)
 
 # Temporary sample data (not live market prices)
 stocks = {
