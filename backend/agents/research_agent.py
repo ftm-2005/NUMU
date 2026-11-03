@@ -61,6 +61,7 @@ def research_company(company, sector, description):
                 "affect this company right now."
             ),
             "insights": [],
+            "financial_terms": [],
             "sources": []
         }
 
@@ -85,6 +86,7 @@ def research_company(company, sector, description):
         ),
         "summary": analysis["summary"],
         "insights": analysis["insights"],
+        "financial_terms": analysis.get("financial_terms", []),
         "sources": [
             {
                 "id": source["id"],
