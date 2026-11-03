@@ -228,10 +228,6 @@ export function renderHomeAgentSummary(
                                   )}
                                 </p>
 
-                                ${formatResearchDetails(
-                                  agent,
-                                  stockResearch
-                                )}
                               `
                           }
 
@@ -295,6 +291,138 @@ export function renderHomeAgentSummary(
 // ==================================================
 // AGENTS TAB: Pinned companies + personal chatbot
 // ==================================================
+
+function renderResearchResources(agent, stockResearch = {}) {
+  const report = getResearch(agent, stockResearch);
+
+  if (!report || typeof report !== "object") {
+    return `
+      <p class="muted">
+        Generate a research update to see key terms and sources.
+      </p>
+    `;
+  }
+
+  const terms = Array.isArray(report.financial_terms)
+    ? report.financial_terms
+    : [];
+
+  const sources = Array.isArray(report.sources)
+    ? report.sources
+    : [];
+
+  const safeUrl = (value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const termHTML = terms.length
+    ? terms.map(item => {
+        const term = typeof item === "string"
+          ? item
+          : item.term || item.name || "";
+
+        const definition = typeof item === "object"
+          ? item.definition || item.meaning || ""
+          : "";
+
+        const example = typeof item === "object"
+          ? item.example || ""
+          : "";
+
+        const relevance = typeof item === "object"
+          ? item.why_it_matters || item.relevance || ""
+          : "";
+
+        return `
+          <div class="numu-term-card">
+            <h4>${esc(term)}</h4>
+            <p>${esc(definition)}</p>
+
+            ${example ? `
+              <p>
+                <strong>Example:</strong>
+                ${esc(example)}
+              </p>
+            ` : ""}
+
+            ${relevance ? `
+              <p class="muted">
+                <strong>Why it matters:</strong>
+                ${esc(relevance)}
+              </p>
+            ` : ""}
+          </div>
+        `;
+      }).join("")
+    : `<p class="muted">
+        No key terms are available for this update.
+      </p>`;
+
+  const sourceHTML = sources
+    .filter(source => safeUrl(source.url))
+    .map(source => `
+      <a
+        class="numu-source-card"
+        href="${esc(safeUrl(source.url))}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <strong>
+          ${esc(source.title || "Read original article")}
+        </strong>
+
+        <span class="muted">
+          ${esc(source.publisher || "News source")}
+          ${source.published_at
+            ? ` · ${esc(source.published_at.slice(0, 10))}`
+            : ""}
+        </span>
+
+        <span class="numu-source-link">
+          Read article ↗
+        </span>
+      </a>
+    `).join("");
+
+  return `
+    <div class="numu-resources">
+
+      <section>
+        <h3>Key Terms Breakdown</h3>
+        <p class="muted">
+          Understand the important concepts mentioned
+          in this research.
+        </p>
+
+        <div class="numu-term-grid">
+          ${termHTML}
+        </div>
+      </section>
+
+      <section>
+        <h3>Resources & Sources</h3>
+        <p class="muted">
+          Explore the original articles used
+          to prepare this research.
+        </p>
+
+        <div class="numu-source-list">
+          ${sourceHTML || `
+            <p class="muted">
+              No source links are available.
+            </p>
+          `}
+        </div>
+      </section>
+
+    </div>
+  `;
+}
 
 export function renderPinnedAgents(
   pinnedAgents,
@@ -442,7 +570,7 @@ export function renderPinnedAgents(
                   )}
                 </p>
 
-                ${formatResearchDetails(
+                ${renderResearchResources(
                   selected,
                   stockResearch
                 )}
