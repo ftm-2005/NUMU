@@ -85,5 +85,19 @@ def research_company(company, sector, description):
         ),
         "summary": analysis["summary"],
         "insights": analysis["insights"],
-        "sources": analysis["sources"]
+        "sources": [
+            {
+                "id": source["id"],
+                "title": source["title"],
+                "url": source["url"],
+                "publisher": source.get("publisher"),
+                "published_at": source["published_at"]
+            }
+            for source in sources
+            if source["id"] in {
+                source_id
+                for insight in analysis["insights"]
+                for source_id in insight.get("source_ids", [])
+            }
+        ]
     }

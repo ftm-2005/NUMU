@@ -1,36 +1,120 @@
 
 import { esc } from "./views.js";
 
-function reportSummary(agent) {
-  const report = agent.latest_report;
+// ==================================================
+// RESEARCH HELPERS
+// ==================================================
 
-  if (!report) {
-    return "No research update yet. Daily monitoring is not active.";
+function getResearch(agent, stockResearch = {}) {
+  const generated = stockResearch[agent.symbol];
+
+  if (generated?.report != null) {
+    return generated.report;
   }
 
-  // Support a plain-text summary or a structured report.
-  const summary =
-    typeof report === "string"
-      ? report
-      : report.summary ||
-        report.report?.summary ||
-        null;
-
-  return typeof summary === "string" && summary.trim()
-    ? summary
-    : "A research report is available. Open the agent to review it.";
+  return agent.latest_report || null;
 }
 
-function reportDate(agent) {
-  if (!agent.last_researched_at) {
+function reportSummary(agent, stockResearch = {}) {
+  const report = getResearch(agent, stockResearch);
+
+  if (!report) {
+    return "No research update generated yet.";
+  }
+
+  if (typeof report === "string") {
+    return report.trim() || "Research report is empty.";
+  }
+
+  const summary =
+    report.summary ||
+    report.report?.summary ||
+    report.analysis?.summary ||
+    report.executive_summary ||
+    report.explanation ||
+    report.answer;
+
+  if (typeof summary === "string" && summary.trim()) {
+    return summary;
+  }
+
+  // Handle reports containing structured data that
+  // do not have a top-level summary field.
+  return "Research generated successfully. See the report details below.";
+}
+
+function reportDate(agent, stockResearch = {}) {
+  const generated = stockResearch[agent.symbol];
+
+  const timestamp =
+    generated?.updatedAt ||
+    agent.last_researched_at;
+
+  if (!timestamp) {
     return "Awaiting first update";
   }
 
-  const date = new Date(agent.last_researched_at);
+  const date = new Date(timestamp);
 
   return Number.isNaN(date.getTime())
     ? "Research date unavailable"
     : `Updated ${date.toLocaleString()}`;
+}
+
+function formatResearchDetails(agent, stockResearch = {}) {
+  const report = getResearch(agent, stockResearch);
+
+  if (!report || typeof report !== "object") {
+    return "";
+  }
+
+  // Show structured research without assuming
+  // that the backend uses a particular schema.
+  const details = JSON.stringify(report, null, 2);
+
+  return `
+    <details style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:600">
+        View full research report
+      </summary>
+
+      <pre
+        style="
+          white-space:pre-wrap;
+          overflow-wrap:anywhere;
+          font-family:inherit;
+          font-size:0.9rem;
+          line-height:1.6;
+          margin-top:12px;
+        "
+      >${esc(details)}</pre>
+    </details>
+  `;
+}
+
+function researchButton(agent, stockResearch = {}, researchLoading = {}) {
+  const symbol = agent.symbol;
+  const hasReport = Boolean(getResearch(agent, stockResearch));
+  const isLoading = Boolean(researchLoading[symbol]);
+
+  return `
+    <button
+      class="btn btn-primary"
+      type="button"
+      data-action="generate-stock-research"
+      data-id="${esc(symbol)}"
+      ${isLoading ? "disabled" : ""}
+      aria-busy="${isLoading}"
+    >
+      ${
+        isLoading
+          ? "Researching company..."
+          : hasReport
+            ? "Refresh research"
+            : "Generate update"
+      }
+    </button>
+  `;
 }
 
 
@@ -38,11 +122,13 @@ function reportDate(agent) {
 // HOME: Summary cards for pinned agents
 // ==================================================
 
-
 export function renderHomeAgentSummary(
   pinnedAgents,
   loading = false,
-  error = ""
+  error = "",
+  stockResearch = {},
+  researchLoading = {},
+  researchErrors = {}
 ) {
   return `
     <section class="home-agent-section">
@@ -51,7 +137,7 @@ export function renderHomeAgentSummary(
         <div>
           <h2>Your AI stock updates</h2>
           <p class="lede">
-            Daily insights from the companies you're following.
+            Research insights for the companies you're following.
           </p>
         </div>
 
@@ -68,7 +154,7 @@ export function renderHomeAgentSummary(
         loading
           ? `<p>Loading your stock agents...</p>`
           : error
-            ? `<p>${esc(error)}</p>`
+            ? `<p role="alert">${esc(error)}</p>`
             : pinnedAgents.length === 0
               ? `
                 <div class="home-agent-empty">
@@ -77,7 +163,11 @@ export function renderHomeAgentSummary(
                     Pin a stock from your Portfolio
                     to start monitoring it.
                   </p>
-                  <a class="btn btn-primary" href="#portfolio">
+
+                  <a
+                    class="btn btn-primary"
+                    href="#portfolio"
+                  >
                     Open Portfolio
                   </a>
                 </div>
@@ -85,44 +175,113 @@ export function renderHomeAgentSummary(
               : `
                 <div class="home-agent-grid">
 
-                  ${pinnedAgents.map(agent => `
-                    <article class="home-agent-card">
+                  ${pinnedAgents.map(agent => {
+                    const symbol = agent.symbol;
+                    const isLoading = Boolean(
+                      researchLoading[symbol]
+                    );
 
-                      <div class="home-agent-card-header">
+                    const researchError =
+                      researchErrors[symbol] || "";
 
-                        <span class="home-agent-ticker">
-                          ${esc(agent.symbol)}
-                        </span>
+                    return `
+                      <article class="home-agent-card">
 
-                        <div class="home-agent-company">
-                          <h3>${esc(agent.company)}</h3>
-                          <p>${esc(reportDate(agent))}</p>
+                        <div class="home-agent-card-header">
+
+                          <span class="home-agent-ticker">
+                            ${esc(symbol)}
+                          </span>
+
+                          <div class="home-agent-company">
+                            <h3>${esc(agent.company)}</h3>
+                            <p>
+                              ${esc(
+                                reportDate(agent, stockResearch)
+                              )}
+                            </p>
+                          </div>
+
                         </div>
 
-                      </div>
+                        <div class="home-agent-card-body">
 
-                      <div class="home-agent-card-body">
-                        <span class="home-agent-label">
-                          Latest research
-                        </span>
+                          <span class="home-agent-label">
+                            Latest research
+                          </span>
 
-                        <p>
-                          ${esc(reportSummary(agent))}
-                        </p>
-                      </div>
+                          ${
+                            isLoading
+                              ? `
+                                <p aria-live="polite">
+                                  Researching recent news and
+                                  possible company impacts...
+                                </p>
+                              `
+                              : `
+                                <p style="white-space:pre-wrap">
+                                  ${esc(
+                                    reportSummary(
+                                      agent,
+                                      stockResearch
+                                    )
+                                  )}
+                                </p>
 
-                      <div class="home-agent-card-footer">
-                        <button
-                          class="btn btn-ghost"
-                          data-action="open-pinned-agent"
-                          data-id="${esc(agent.symbol)}"
+                                ${formatResearchDetails(
+                                  agent,
+                                  stockResearch
+                                )}
+                              `
+                          }
+
+                          ${
+                            researchError
+                              ? `
+                                <p
+                                  role="alert"
+                                  style="
+                                    color:#b42318;
+                                    margin-top:12px;
+                                  "
+                                >
+                                  ${esc(researchError)}
+                                </p>
+                              `
+                              : ""
+                          }
+
+                        </div>
+
+                        <div
+                          class="home-agent-card-footer"
+                          style="
+                            display:flex;
+                            gap:10px;
+                            flex-wrap:wrap;
+                          "
                         >
-                          Open agent
-                        </button>
-                      </div>
 
-                    </article>
-                  `).join("")}
+                          ${researchButton(
+                            agent,
+                            stockResearch,
+                            researchLoading
+                          )}
+
+                          <button
+                            class="btn btn-ghost"
+                            type="button"
+                            data-action="open-pinned-agent"
+                            data-id="${esc(symbol)}"
+                          >
+                            Open agent
+                          </button>
+
+                        </div>
+
+                      </article>
+                    `;
+                  }).join("")}
 
                 </div>
               `
@@ -131,7 +290,6 @@ export function renderHomeAgentSummary(
     </section>
   `;
 }
-
 
 
 // ==================================================
@@ -143,7 +301,10 @@ export function renderPinnedAgents(
   selectedSymbol,
   chats,
   loading = false,
-  error = ""
+  error = "",
+  stockResearch = {},
+  researchLoading = {},
+  researchErrors = {}
 ) {
   if (loading) {
     return `
@@ -158,31 +319,41 @@ export function renderPinnedAgents(
     return `
       <section class="panel" style="margin-top:24px">
         <h2>My Stock Agents</h2>
-        <p>${esc(error)}</p>
+        <p role="alert">${esc(error)}</p>
       </section>
     `;
   }
 
   const selected =
-    pinnedAgents.find(a => a.symbol === selectedSymbol) ||
-    pinnedAgents[0];
+    pinnedAgents.find(
+      a => a.symbol === selectedSymbol
+    ) || pinnedAgents[0];
 
   if (!selected) {
     return `
       <section class="panel" style="margin-top:24px">
+
         <h2>My Stock Agents</h2>
+
         <p class="lede">
           Purchase shares and pin them in Portfolio
           to create your first stock agent.
         </p>
+
         <a class="btn btn-primary" href="#portfolio">
           Open Portfolio
         </a>
+
       </section>
     `;
   }
 
   const messages = chats[selected.symbol] || [];
+  const isResearching = Boolean(
+    researchLoading[selected.symbol]
+  );
+  const researchError =
+    researchErrors[selected.symbol] || "";
 
   return `
     <section class="panel" style="margin-top:24px">
@@ -190,23 +361,30 @@ export function renderPinnedAgents(
       <header class="page-head">
         <div>
           <h2>My Stock Agents</h2>
+
           <p class="lede">
             Follow your companies and chat with
             their dedicated AI agents.
           </p>
         </div>
+
         <span class="tag">
           ${pinnedAgents.length} pinned
         </span>
       </header>
 
-      <div class="chips" role="group"
-           aria-label="Choose a pinned company">
+      <div
+        class="chips"
+        role="group"
+        aria-label="Choose a pinned company"
+      >
 
         ${pinnedAgents.map(agent => `
           <button
             class="chip ${
-              agent.symbol === selected.symbol ? "is-on" : ""
+              agent.symbol === selected.symbol
+                ? "is-on"
+                : ""
             }"
             data-action="select-pinned-agent"
             data-id="${esc(agent.symbol)}"
@@ -220,32 +398,84 @@ export function renderPinnedAgents(
 
       </div>
 
-      <div class="stock-detail-top"
-           style="margin-top:20px">
-        <span class="ticker-mark"
-              style="--sector:#25836a">
+      <div
+        class="stock-detail-top"
+        style="margin-top:20px"
+      >
+
+        <span
+          class="ticker-mark"
+          style="--sector:#25836a"
+        >
           ${esc(selected.symbol)}
         </span>
 
         <div>
           <h2>${esc(selected.company)}</h2>
+
           <p class="muted">
-            ${esc(reportDate(selected))}
+            ${esc(reportDate(selected, stockResearch))}
           </p>
         </div>
+
       </div>
 
       <div class="explainer" style="margin-top:20px">
         <div>
+
           <strong>Latest research summary</strong>
 
-          <p>${esc(reportSummary(selected))}</p>
+          ${
+            isResearching
+              ? `
+                <p aria-live="polite">
+                  Researching company...
+                </p>
+              `
+              : `
+                <p style="white-space:pre-wrap">
+                  ${esc(
+                    reportSummary(
+                      selected,
+                      stockResearch
+                    )
+                  )}
+                </p>
 
-          <p class="fine">
-            This section will display verified news,
-            possible impacts and uncertainty once
-            daily research is connected.
+                ${formatResearchDetails(
+                  selected,
+                  stockResearch
+                )}
+              `
+          }
+
+          ${
+            researchError
+              ? `
+                <p
+                  role="alert"
+                  style="color:#b42318"
+                >
+                  ${esc(researchError)}
+                </p>
+              `
+              : ""
+          }
+
+          <div style="margin-top:16px">
+            ${researchButton(
+              selected,
+              stockResearch,
+              researchLoading
+            )}
+          </div>
+
+          <p class="fine" style="margin-top:12px">
+            Research is generated on demand.
+            Possible impacts are uncertain,
+            not stock price predictions.
           </p>
+
         </div>
       </div>
 
@@ -253,16 +483,21 @@ export function renderPinnedAgents(
 
         <header class="chat-head">
           <div>
-            <h2>Chat with ${esc(selected.symbol)} Agent</h2>
+            <h2>
+              Chat with ${esc(selected.symbol)} Agent
+            </h2>
+
             <p>
               Ask about the company and its research.
             </p>
           </div>
         </header>
 
-        <div class="chat-log"
-             id="pinned-chat-log"
-             aria-live="polite">
+        <div
+          class="chat-log"
+          id="pinned-chat-log"
+          aria-live="polite"
+        >
 
           ${
             messages.length
@@ -270,14 +505,18 @@ export function renderPinnedAgents(
                   if (message.typing) {
                     return `
                       <div class="msg agent typing">
-                        <span></span><span></span><span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
                       </div>
                     `;
                   }
 
                   return `
                     <div class="msg ${
-                      message.from === "you" ? "you" : "agent"
+                      message.from === "you"
+                        ? "you"
+                        : "agent"
                     }">
                       ${esc(message.text)}
                     </div>
@@ -286,8 +525,8 @@ export function renderPinnedAgents(
               : `
                 <div class="chat-empty">
                   <p>
-                    Ask your ${esc(selected.symbol)} agent
-                    a question to get started.
+                    Ask your ${esc(selected.symbol)}
+                    agent a question to get started.
                   </p>
                 </div>
               `
@@ -295,12 +534,21 @@ export function renderPinnedAgents(
 
         </div>
 
-        <form id="pinned-chat-form" class="chat-input">
-          <input type="hidden"
-                 name="symbol"
-                 value="${esc(selected.symbol)}">
+        <form
+          id="pinned-chat-form"
+          class="chat-input"
+        >
 
-          <label class="sr-only" for="pinned-chat-text">
+          <input
+            type="hidden"
+            name="symbol"
+            value="${esc(selected.symbol)}"
+          >
+
+          <label
+            class="sr-only"
+            for="pinned-chat-text"
+          >
             Ask ${esc(selected.symbol)} agent
           </label>
 
@@ -313,10 +561,13 @@ export function renderPinnedAgents(
             required
           >
 
-          <button class="btn btn-primary"
-                  type="submit">
+          <button
+            class="btn btn-primary"
+            type="submit"
+          >
             Send
           </button>
+
         </form>
 
       </div>
@@ -324,7 +575,7 @@ export function renderPinnedAgents(
       <p class="fine" style="margin-top:12px">
         AI explanations are educational,
         not investment advice.
-        No live news or price forecasts are available yet.
+        No guaranteed stock forecasts are provided.
       </p>
 
     </section>

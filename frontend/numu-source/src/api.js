@@ -98,3 +98,11 @@ export function chatWithStockAgent(
     })
   });
 }
+
+
+export function researchStock(symbol) {
+  return apiRequest("/research/company", {
+    method: "POST",
+    body: JSON.stringify({ symbol })
+  });
+}

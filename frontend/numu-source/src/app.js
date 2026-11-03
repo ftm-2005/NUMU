@@ -22,7 +22,8 @@ import {
   getPinnedAgents,
   pinStock,
   unpinStock,
-  chatWithStockAgent
+  chatWithStockAgent,
+  researchStock
 } from "./api.js";
 import { renderHomeMarket } from "./home-market.js";
 
@@ -70,6 +71,35 @@ let marketStocks = [];
 let marketError = "";
 let marketLoading = false;
 
+let stockResearch = {};
+let researchLoading = {};
+let researchErrors = {};
+
+
+async function generateStockResearch(symbol) {
+  if (researchLoading[symbol]) return;
+
+  researchLoading[symbol] = true;
+  researchErrors[symbol] = "";
+  render();
+
+  try {
+    const result = await researchStock(symbol);
+
+    stockResearch[symbol] = {
+      report: result.report,
+      updatedAt: new Date().toISOString()
+    };
+
+  } catch (error) {
+    researchErrors[symbol] = error.message;
+    console.error("Research failed:", symbol, error);
+
+  } finally {
+    researchLoading[symbol] = false;
+    render();
+  }
+}
 
 
 async function loadPinnedAgents() {
@@ -196,7 +226,10 @@ function render() {
       renderHomeAgentSummary(
         pinnedAgents,
         pinnedAgentsLoading,
-        pinnedAgentsError
+        pinnedAgentsError,
+        stockResearch,
+        researchLoading,
+        researchErrors
       )
     : r === 'learn' ? renderLearn(state, p)
     : r === 'markets' ? renderQseMarket(marketStocks, ui, marketLoading, marketError, stocks)
@@ -209,7 +242,10 @@ function render() {
           selectedPinnedSymbol,
           pinnedChats,
           pinnedAgentsLoading,
-          pinnedAgentsError
+          pinnedAgentsError,
+          stockResearch,
+          researchLoading,
+          researchErrors
         )
     : renderLeaderboard(state, p, ui, you(p));
   const links = mobile => nav.map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
@@ -493,6 +529,9 @@ document.addEventListener('click', async e => {
   else if (a === 'pick-sector') { ui.pickSector = id; render(); document.querySelector(`[data-action="pick-sector"][data-id="${id}"]`)?.focus(); }
   else if (a === 'review-picks') { const v = validatePicks(ch.picks); if (!v.valid) { toast(v.error); return; } openModal('Why these three?', renderReasonForm(state), 'reason-modal'); }
   else if (a === 'edit-picks') { ch.status = 'open'; persist(); render(); }
+  else if (a === "generate-stock-research") {
+    await generateStockResearch(id);
+  }
   else if (a === 'play-round') {
     const ranked = ch.mode === 'ranked';
     ch.result = playRound(ch.round, ch.picks, { ranked });
