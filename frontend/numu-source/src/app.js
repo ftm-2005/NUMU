@@ -60,7 +60,7 @@ const nav = [
   ['learn', 'Learn', 'book'],
   ['tutor', 'Tutor', 'video'],
   ['markets', 'Markets', 'chart'],
-  ['portfolio', 'Portfolio', 'chart'],
+  ['portfolio', 'Portfolio', 'wallet'],
   ['compete', 'Compete', 'target'],
   ['leaderboard', 'Leaderboard', 'trophy'],
   ['agents', 'Agents', 'sparkles']
