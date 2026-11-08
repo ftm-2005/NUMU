@@ -1,4 +1,5 @@
 import { getCollectibleBadges } from './badge-collection.js';
+import { renderShop, shopBalance, buyShopItem, equipShopItem, unequipShopCategory, applyShopCosmetics, shopTitle } from './shop.js';
 import {
   renderHomeAgentSummary,
   renderPinnedAgents
@@ -52,6 +53,7 @@ const routes = [
   'portfolio',
   'compete',
   'leaderboard',
+  'shop',
   'agents'
 ];
 
@@ -63,6 +65,7 @@ const nav = [
   ['portfolio', 'Portfolio', 'wallet'],
   ['compete', 'Compete', 'target'],
   ['leaderboard', 'Leaderboard', 'trophy'],
+  ['shop', 'Shop', 'gift'],
   ['agents', 'Agents', 'sparkles']
 ];
 
@@ -318,6 +321,7 @@ function renderLiveCompeteView(p) {
 function render() {
   if (session !== 'app') { document.title = 'Welcome to NUMU'; root.innerHTML = renderLogin(engagement, { ...auth, live: liveAccounts }); return; }
   const r = route(), p = progress();
+  applyShopCosmetics(state);
   document.title = `${nav.find(n => n[0] === r)[1]} · NUMU`;
   const page = r === 'home' ? renderGamifiedHome(state, p, {
         name: engagement.name,
@@ -332,6 +336,7 @@ function render() {
         researchLoading,
         researchErrors
       )
+    : r === 'shop' ? renderShop(state, p.season, engagement.name)
     : r === 'learn' ? renderLearn(state, p)
     : r === 'tutor' ? renderTutor()
     : r === 'markets' ? renderQseMarket(marketStocks, ui, marketLoading, marketError, stocks)
@@ -349,12 +354,14 @@ function render() {
     : renderLeaderboard(state, p, ui, you(p));
   const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
   root.innerHTML = `<div class="shell">
-    <aside class="sidebar"><a class="brand" href="#home" aria-label="NUMU home">${logo()}</a>
+    <aside class="sidebar"><a class="brand" href="#home" aria-label="NUMU home">${logo()}
+      </a>
       <nav class="side-nav" aria-label="Main">${links(false)}</nav>
-      <div class="side-bottom"><button class="level-card" data-action="profile"><span class="avatar">${esc(initials(engagement.name))}</span><span><strong>${esc(engagement.name)}</strong><small>Level ${p.level.number}, ${esc(p.level.name)}</small></span></button>
-      <div class="points-card"><span>Season points</span><strong>${p.season.toLocaleString('en-US')}</strong></div>
+      <div class="side-bottom"><button class="level-card" data-action="profile"><span class="avatar">${esc(initials(engagement.name))}</span><span><strong>${esc(engagement.name)}</strong><small>Level ${p.level.number}, ${esc(shopTitle(state, p.level.name))}</small></span></button>
+      <a href="#shop" class="points-card" title="Spend your Season points in the Shop"><span>Season points</span><strong>${shopBalance(state, p.season).toLocaleString('en-US')}</strong></a>
       <p class="side-note">${icon('globe', 14)} Qatar Stock Exchange</p></div></aside>
-    <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home" aria-label="NUMU home">${logo()}</a>
+    <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home">${logo()}
+      </a>
       <div class="top-actions"><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
       <main id="main" tabindex="-1" class="page page-${r}">${page}</main>
       <footer class="foot">NUMU is a learning demo. Sample prices, fictional players, no real trading.</footer></div>
@@ -511,7 +518,25 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const { action: a, id } = b.dataset;
   const ch = state.challenge;
-  if (a === 'close-modal') closeModal();
+  if (a === 'shop-buy') {
+    const result = buyShopItem(state, id, progress().season);
+    if (result.ok) persist();
+    render(); toast(result.message);
+    return;
+  }
+  else if (a === 'shop-equip') {
+    const result = equipShopItem(state, id);
+    if (result.ok) persist();
+    render(); toast(result.message);
+    return;
+  }
+  else if (a === 'shop-unequip') {
+    const result = unequipShopCategory(state, id);
+    if (result.ok) persist();
+    render(); toast(result.message);
+    return;
+  }
+  else if (a === 'close-modal') closeModal();
   else if (a === 'goto') { closeModal(); location.hash = id; }
   else if (a === 'open-lesson') openLesson(id);
   else if (a === 'tutor-topic') { setTutorTopic(id); closeModal(); location.hash = 'tutor'; }

@@ -1,0 +1,300 @@
+/* NUMU Shop themes — clean replacement for src/themes.css.
+   IMPORTANT: keep this stylesheet LAST in index.html.
+   The existing reward ID "night-theme" now means Lavender Mist,
+   so previously purchased themes continue to work. */
+
+/* Shared design values: the same structure for all four LIGHT themes. */
+body.numu-reward-mint-theme {
+  --bg: #e8f5eb; --panel: #ffffff; --ink: #153a2c;
+  --muted: #587468; --line: #d1e5d8;
+  --orange: #39ad71; --orange-deep: #218557;
+  --orange-soft: #d6f1df; --orange-mid: #a4d8b5;
+  --green: #188e5d; --green-soft: #dcf3e5; --maroon: #9c7327;
+  --theme-sidebar: #f3faf5; --theme-hero-start: #158e61;
+  --theme-hero-end: #0b523a; --theme-link: #218557;
+  --theme-card-soft: #e6f5ec; --theme-card-strong: #c5e9d2;
+  --theme-podium: #e3f4e9; --theme-hero-action: #f9f4e5;
+  color-scheme: light;
+}
+
+/* Lavender Mist: uses the SAME light-theme architecture as Blue Horizon.
+   The original ID/class is intentionally retained for saved purchases. */
+body.numu-reward-night-theme {
+  --bg: #f1edfa; --panel: #ffffff; --ink: #362651;
+  --muted: #716381; --line: #daceef;
+  --orange: #a282d3; --orange-deep: #7449ae;
+  --orange-soft: #eae0f8; --orange-mid: #c5aee6;
+  --green: #7449ae; --green-soft: #eee6fa; --maroon: #976e30;
+  --theme-sidebar: #f9f6fe; --theme-hero-start: #9470c5;
+  --theme-hero-end: #603b97; --theme-link: #7449ae;
+  --theme-card-soft: #efe7fb; --theme-card-strong: #d9c4f1;
+  --theme-podium: #ede2fa; --theme-hero-action: #f9f2ff;
+  color-scheme: light;
+}
+
+body.numu-reward-sunrise-theme {
+  --bg: #faf0df; --panel: #fffbf3; --ink: #48341f;
+  --muted: #88745d; --line: #e8d7bb;
+  --orange: #d6a24f; --orange-deep: #a76e25;
+  --orange-soft: #f5e2bf; --orange-mid: #e3c18a;
+  --green: #a7792c; --green-soft: #f5e7c9; --maroon: #96621d;
+  --theme-sidebar: #f9edda; --theme-hero-start: #b98438;
+  --theme-hero-end: #754b24; --theme-link: #a76e25;
+  --theme-card-soft: #fff0d5; --theme-card-strong: #f0d6a5;
+  --theme-podium: #faeacf; --theme-hero-action: #fff8ea;
+  color-scheme: light;
+}
+
+body.numu-reward-blue-theme {
+  --bg: #e9f2fc; --panel: #ffffff; --ink: #173650;
+  --muted: #627e96; --line: #d0e1f2;
+  --orange: #4b9be0; --orange-deep: #286fb5;
+  --orange-soft: #d8eaff; --orange-mid: #9cc8ed;
+  --green: #237fc7; --green-soft: #e0f0ff; --maroon: #a37830;
+  --theme-sidebar: #f1f7ff; --theme-hero-start: #317fc4;
+  --theme-hero-end: #153d70; --theme-link: #286fb5;
+  --theme-card-soft: #e5f1ff; --theme-card-strong: #bddbf8;
+  --theme-podium: #e2efff; --theme-hero-action: #f4f9ff;
+  color-scheme: light;
+}
+
+/* One shared set of rules replaces the repeated theme-specific patches. */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) {
+  background: var(--bg); color: var(--ink);
+}
+
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) {
+  /* For existing components that use modern aliases. */
+  --surface: var(--panel); --surface-2: var(--theme-card-soft);
+  --sidebar: var(--theme-sidebar); --text: var(--ink);
+  --primary: var(--orange); --primary-strong: var(--orange-deep);
+  --primary-soft: var(--orange-soft);
+  --hero-from: var(--theme-hero-start); --hero-to: var(--theme-hero-end);
+}
+/* Sidebar + site navigation */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .sidebar,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .bottom-nav {
+  background: var(--theme-sidebar); border-color: var(--line);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .nav-link { color: var(--muted); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .nav-link:hover {
+  background: var(--orange-soft); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .nav-link.is-active,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .nav-link.is-active:hover {
+  background: var(--orange-soft); color: var(--ink);
+  box-shadow: inset 4px 0 0 var(--orange-deep);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .nav-link svg { color: inherit; }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .points-card {
+  background: var(--theme-hero-end); color: #fff;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .points-card strong { color: #fff; }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .points-card span { color: #f1edf9; }
+
+/* Use the green NUMU logo for every light theme. */
+.brand-logo-dark { display: none; }
+.brand-logo-light { display: block; }
+body.numu-reward-night-theme .brand-logo { filter: none; }
+body.numu-reward-night-theme .brand-logo-light { display: block; }
+body.numu-reward-night-theme .brand-logo-dark { display: none; }
+
+/* Homepage: hero is colored, but all other cards are light. */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-hero {
+  background: radial-gradient(ellipse at 75% 5%, #ffffff26, transparent 58%),
+    linear-gradient(125deg,var(--theme-hero-start),var(--theme-hero-end));
+  color: #fff;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-stage {
+  background: #ffffff18; border-color: #ffffff70;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-stage:hover { background: #ffffff27; }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-stage h2,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-stage p,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-bonus h3,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-bonus p { color: #fff; }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-action:not(.gh-action-disabled) {
+  background: var(--theme-hero-action); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-hero .gh-route-dots span.complete {
+  background: var(--theme-card-strong); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-panel {
+  background: var(--panel); border-color: var(--line); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-panel :is(h2,h3,strong) { color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .gh-sub,.gh-note,.gh-level-body p,.gh-streak-body p,
+  .gh-streak-progress small,.gh-lesson small,.gh-upcoming small
+) { color: var(--muted); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-panel-line :is(a,button) {
+  color: var(--theme-link);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-progress-track { background: var(--orange-soft); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-progress-track span { background: var(--orange-deep); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-tag {
+  background: var(--orange-soft); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-level-emblem {
+  background: linear-gradient(135deg,var(--orange),var(--orange-deep));
+  border-color: var(--orange-mid); color: #fff;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-lesson {
+  color: var(--ink); border-bottom-color: var(--line);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-lesson:hover { background: var(--theme-card-soft); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-lesson-check { border-color: var(--orange-mid); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-lesson-check.done {
+  background: var(--orange-deep); border-color: var(--orange-deep); color: white;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-xp {
+  background: var(--orange-soft); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-reward-strip {
+  background: var(--theme-card-soft); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-reward-strip svg { color: var(--orange-deep); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-podium-item {
+  background: var(--theme-podium); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-podium-item.first {
+  background: var(--theme-card-strong); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-podium-item :is(strong,small) { color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-avatar {
+  background: var(--orange-mid); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-place { background: var(--orange-soft); color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-badge small,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-upcoming small { color: var(--muted); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-upcoming:hover { border-color: var(--orange-mid); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gh-upcoming-icon { color: var(--orange-deep); }
+
+/* Lessons, markets, portfolio, compete, agents: light shared surfaces. */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .panel,.unit,.stock-list,.stock-row,.result,.chat,.board,
+  .agent-card,.modal,.explainer,.tray,.how li,.home-agent-card,.home-agent-empty
+) { background-color: var(--panel); border-color: var(--line); color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.chat-log,.notif-row,.metrics > div,.slots li) {
+  background: var(--bg);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.lede,.fine,.stock-name small,.path-meta) {
+  color: var(--muted);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .chip {
+  background: var(--panel); color: var(--ink); border-color: var(--line);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .chip:hover { background: var(--theme-card-soft); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .chip.is-on {
+  background: var(--orange-deep); border-color: var(--orange-deep); color: #fff;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .change.flat {
+  background: var(--orange-soft); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gate {
+  background: var(--theme-hero-end); color: #fff;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gate :is(h2,p,strong) { color: #fff; }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gate-icon {
+  background: var(--theme-card-strong); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .gate .btn {
+  background: var(--theme-hero-action); color: var(--ink);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .slots .empty-slot {
+  border-color: var(--orange-mid); color: var(--orange-deep);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.pick-btn.is-on,.btn-primary) {
+  background: var(--orange-deep); border-color: var(--orange-deep); color: #fff;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.pick-btn,.link,.search) {
+  border-color: var(--line);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .link { color: var(--theme-link); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.search,select,input,textarea) {
+  background-color: var(--panel); color: var(--ink); border-color: var(--line);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .search input { background: transparent; }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(input,textarea)::placeholder {
+  color: var(--muted); opacity: 1;
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .company-logo-box {
+  background: #fff; border-color: #dce5df;
+}
+/* AI news/research */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .home-agent-ticker,
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .numu-term-card {
+  background: var(--theme-card-soft); color: var(--ink); border-color: var(--line);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.home-agent-label,.numu-term-card h4,.numu-source-link) {
+  color: var(--theme-link);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(.home-agent-card-body p,.home-agent-company p) {
+  color: var(--muted);
+}
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .numu-source-card {
+  background: var(--panel); color: var(--ink); border-color: var(--line);
+}
+
+/* Shop: neutral white cards with theme-colored headers and accents. */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .numu-shop-v2 { color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-header h1,.numu-shop-collection-header h2,
+  .numu-shop-section-heading h3
+) { color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-overline,.numu-shop-header h1 em,.numu-shop-reset
+) { color: var(--theme-link); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-header p,.numu-shop-section-heading p,.numu-shop-count
+) { color: var(--muted); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-showcase,.numu-shop-progress-panel,.numu-shop-product
+) { background: var(--panel); color: var(--ink); border-color: var(--line); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-product h3,.numu-shop-progress-panel strong,.numu-shop-progress-numbers
+) { color: var(--ink); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .numu-shop-product p { color: var(--muted); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-product-type,.numu-shop-equipped-count
+) { color: var(--theme-link); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :is(
+  .numu-shop-collection-track>span,.numu-shop-progress-bar>span
+) { background: var(--orange-deep); }
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) .numu-shop-progress-icon {
+  background: var(--orange-soft); color: var(--orange-deep);
+}
+
+/* Lavender Shop card replaces the old forest art without changing purchase ID. */
+body.numu-reward-night-theme .numu-shop-product-art.numu-art-forest,
+body.numu-reward-night-theme .numu-shop-product-art.numu-art-night,
+body.numu-reward-night-theme .numu-shop-product-art.numu-art-lavender {
+  background: linear-gradient(135deg,#f2eafb,#c9b3ec);
+}
+body.numu-reward-night-theme .numu-art-forest .numu-shop-art-emblem,
+body.numu-reward-night-theme .numu-art-night .numu-shop-art-emblem,
+body.numu-reward-night-theme .numu-art-lavender .numu-shop-art-emblem {
+  background: #ffffffb8; color: #7449ae;
+}
+/* Shop card appearance must also be purple BEFORE the Lavender theme is equipped. */
+.numu-shop-product-art.numu-art-lavender {
+  background: linear-gradient(135deg,#f2eafb,#c9b3ec);
+}
+.numu-shop-product-art.numu-art-lavender .numu-shop-art-emblem { color: #7449ae; }
+.numu-shop-product-art.numu-art-blue {
+  background: linear-gradient(135deg,#dcecff,#91c3f4);
+}
+.numu-shop-product-art.numu-art-blue .numu-shop-art-emblem { color: #286fb5; }
+
+/* Visible focus for accessibility. */
+body:is(.numu-reward-mint-theme,.numu-reward-night-theme,.numu-reward-sunrise-theme,.numu-reward-blue-theme) :focus-visible {
+  outline: 3px solid var(--orange-deep); outline-offset: 3px;
+}
+
+/* Lavender's reward card is purple in all themes, including the default. */
+.numu-shop-product-art.numu-art-forest,
+.numu-shop-product-art.numu-art-night {
+  background: linear-gradient(135deg,#f2eafb,#c9b3ec);
+}
+.numu-art-forest .numu-shop-art-emblem,
+.numu-art-night .numu-shop-art-emblem { color: #7449ae; background: #ffffffb8; }

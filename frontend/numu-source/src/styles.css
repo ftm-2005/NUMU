@@ -1,6 +1,118 @@
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=Nunito:wght@900&family=Noto+Kufi+Arabic:wght@600&display=swap');
 
 :root {
+  --bg: #f7f6ef;
+  --surface: #ffffff;
+  --surface-2: #f2f6f1;
+  --sidebar: #f8f7f2;
+  --text: #183a2f;
+  --muted: #6b7c74;
+  --line: #d7e2da;
+
+  --primary: #1f8a52;
+  --primary-strong: #0f5c3a;
+  --primary-soft: #dff3e6;
+
+  --accent: #f1d889;
+  --accent-strong: #b88c1d;
+
+  --hero-from: #0e6b46;
+  --hero-to: #0a5036;
+
+  --button-text: #ffffff;
+}
+/* Fresh Mint */
+body[data-theme="fresh-mint"] {
+  --bg: #f3f8f2;
+  --surface: #ffffff;
+  --surface-2: #edf6ef;
+  --sidebar: #f6fbf7;
+  --text: #173a2d;
+  --muted: #6b7f74;
+  --line: #d5e5d9;
+
+  --primary: #2f9d62;
+  --primary-strong: #176540;
+  --primary-soft: #dff3e6;
+
+  --accent: #ead892;
+  --accent-strong: #b18b1f;
+
+  --hero-from: #16865a;
+  --hero-to: #0f5e43;
+
+  --button-text: #ffffff;
+}
+
+/* Deep Forest - make this ACTUALLY dark */
+body[data-theme="deep-forest"] {
+  --bg: #e9efe9;
+  --surface: #f7faf8;
+  --surface-2: #eef4ef;
+  --sidebar: #edf3ee;
+  --text: #102b22;
+  --muted: #5f736a;
+  --line: #cbd9d0;
+
+  --primary: #215c46;
+  --primary-strong: #0d3427;
+  --primary-soft: #d8e8df;
+
+  --accent: #d8c06f;
+  --accent-strong: #97761a;
+
+  --hero-from: #114b39;
+  --hero-to: #082f24;
+
+  --button-text: #ffffff;
+}
+
+/* Golden Hour */
+body[data-theme="golden-hour"] {
+  --bg: #fbf5ea;
+  --surface: #fffdf8;
+  --surface-2: #f8f1e2;
+  --sidebar: #f8f1e4;
+  --text: #3d2d1d;
+  --muted: #897462;
+  --line: #eadbc4;
+
+  --primary: #c78a2b;
+  --primary-strong: #8e5f16;
+  --primary-soft: #f7e8c8;
+
+  --accent: #eeb76a;
+  --accent-strong: #b76e1e;
+
+  --hero-from: #d39c40;
+  --hero-to: #b17425;
+
+  --button-text: #ffffff;
+}
+
+/* NEW: Blue theme */
+body[data-theme="blue-horizon"] {
+  --bg: #eef4fb;
+  --surface: #ffffff;
+  --surface-2: #e7f0fb;
+  --sidebar: #f3f7fd;
+  --text: #17324d;
+  --muted: #647a92;
+  --line: #d5e2f0;
+
+  --primary: #3178c6;
+  --primary-strong: #1e4f89;
+  --primary-soft: #dcecff;
+
+  --accent: #8ec5ff;
+  --accent-strong: #326ea8;
+
+  --hero-from: #2d6db1;
+  --hero-to: #194977;
+
+  --button-text: #ffffff;
+}
+:root {
   --bg: #F3F6F3; --panel: #FFFFFF; --ink: #12352A; --muted: #56675F; --line: #DCE5DF;
   --orange: #3FAE5F; --orange-deep: #1E7A48; --orange-soft: #E3F3E6; --orange-mid: #A6DBAF;
   --maroon: #8A5A00; --green: #0B7A53; --green-soft: #E3F4EC; --red: #C62839; --red-soft: #FCE6E8;
@@ -632,3 +744,19 @@ body.modal-open { overflow: hidden; }
   font-weight: 800;
 }
 
+.brand-logo {
+  display: block;
+  width: 165px;
+  height: auto;
+  object-fit: contain;
+}
+
+.mobile-brand .brand-logo {
+  width: 135px;
+}
+
+@media (max-width: 480px) {
+  .mobile-brand .brand-logo {
+    width: 115px;
+  }
+}

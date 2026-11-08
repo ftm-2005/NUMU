@@ -6,6 +6,7 @@ const shapes = {
   book: '<path d="M12 5v16M3 3h4a6 6 0 0 1 5 2 6 6 0 0 1 5-2h4v16h-4a6 6 0 0 0-5 2 6 6 0 0 0-5-2H3Z"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M2 8h20M12 8v13M12 8H8a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h4a2.5 2.5 0 1 0-2.5-2.5L12 8Z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4M12 13v4m-4 4h8m-6-4h4"/>',
   search: '<circle cx="10.8" cy="10.8" r="7.3"/><path d="m16 16 5 5"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
@@ -48,7 +49,21 @@ export function icon(name, size = 20) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name] || shapes.info}</svg>`;
 }
 
-/** The official NUMU logo (mark + wordmark), cut from the brand artwork in assets/. */
+/** NUMU mark: rising bars with a leaf ("Where knowledge grows wealth"). */
+
 export function logo() {
-  return '<img class="brand-logo" src="/assets/numu-logo.png" alt="NUMU" width="427" height="144" decoding="async">';
+  return `
+    <span class="numu-brand-images">
+      <img
+        src="/src/numu-logo.png"
+        class="brand-logo brand-logo-light"
+        alt="NUMU"
+      />
+      <img
+        src="/src/numu-logo-dark.png"
+        class="brand-logo brand-logo-dark"
+        alt="NUMU"
+      />
+    </span>
+  `;
 }
