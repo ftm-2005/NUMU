@@ -596,3 +596,35 @@ body.modal-open { overflow: hidden; }
   font-size: 14px;
 }
 
+
+.company-logo-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  padding: 6px;
+  background: white;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.company-logo-box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.company-logo-box img[hidden],
+.company-logo-fallback[hidden] {
+  display: none;
+}
+
+.company-logo-fallback {
+  color: #12352a;
+  font-size: 13px;
+  font-weight: 800;
+}
