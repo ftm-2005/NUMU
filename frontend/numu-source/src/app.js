@@ -24,12 +24,21 @@ import {
   pinStock,
   unpinStock,
   chatWithStockAgent,
-  researchStock
+  researchStock,
+  accountsAreEnabled,
+  hasSession,
+  signUp,
+  logIn,
+  logOut,
+  getChallenge,
+  saveChallengeEntry,
 } from "./api.js";
 import { renderHomeMarket } from "./home-market.js";
+import { renderTutor, attachTutor, leaveTutor, setTutorTopic } from "./tutor.js";
 import { renderGamifiedHome } from "./home-dashboard.js";
 
 import { renderPortfolio } from "./portfolio.js";
+import { renderLiveCompete, renderLiveReasonForm, challengeStocks, dayLabel } from "./compete-live.js";
 
 const STORAGE_KEY = 'namaa-orange-v1';
 const PROFILE_KEY = 'namaa-engagement-v1';
@@ -38,6 +47,7 @@ const SESSION_KEY = 'namaa-session-v2';
 const routes = [
   'home',
   'learn',
+  'tutor',
   'markets',
   'portfolio',
   'compete',
@@ -48,6 +58,7 @@ const routes = [
 const nav = [
   ['home', 'Home', 'home'],
   ['learn', 'Learn', 'book'],
+  ['tutor', 'Tutor', 'video'],
   ['markets', 'Markets', 'chart'],
   ['portfolio', 'Portfolio', 'chart'],
   ['compete', 'Compete', 'target'],
@@ -67,7 +78,16 @@ let pinnedAgentsLoading = false;
 let pinnedAgentsError = "";
 
 let selectedPinnedSymbol = null;
+
 let pinnedChats = {};
+
+// Daily challenge with real prices (when accounts are on).
+let liveChallenge = null;
+let liveChallengeLoading = false;
+let liveChallengeError = "";
+let liveDraft = [];
+let liveDraftReasons = {};
+let liveEditing = false;
 
 let marketStocks = [];
 let marketError = "";
@@ -170,6 +190,61 @@ async function loadMarketStocks() {
   }
 }
 
+async function loadLiveChallenge() {
+  liveChallengeLoading = true;
+  liveChallengeError = "";
+
+  try {
+    liveChallenge = await getChallenge();
+    syncLiveResults();
+  } catch (error) {
+    liveChallengeError = error.message;
+  } finally {
+    liveChallengeLoading = false;
+  }
+
+  if (route() === "compete" && session === "app") render();
+}
+
+// Scored rounds feed the same points, history and badges as before, once each.
+function syncLiveResults() {
+  if (!Array.isArray(state.liveSynced)) state.liveSynced = [];
+  let changed = false;
+
+  for (const e of [...(liveChallenge?.past || [])].reverse()) {
+    if (e.status !== "scored" || state.liveSynced.includes(e.session_date)) continue;
+
+    state.history.push({
+      round: e.session_date,
+      mode: e.mode,
+      picks: [...e.picks],
+      myReturn: e.return_pct,
+      rank: e.rank ?? 1,
+      fieldSize: e.field_size ?? 1,
+      percentile: e.percentile ?? 1,
+      placement: e.placement,
+      points: e.points,
+      diversified: e.diversified,
+      reviewed: false,
+      at: new Date().toISOString()
+    });
+
+    if (e.mode === "ranked" && e.points > 0) {
+      award("challenge", `Round ${dayLabel(e.session_date, "short")}`, e.points);
+    }
+
+    state.liveSynced.push(e.session_date);
+    changed = true;
+  }
+
+  if (changed) persist();
+}
+
+function loadCompete() {
+  if (!marketStocks.length) loadMarketStocks();
+  loadLiveChallenge();
+}
+
 async function loadWallet() {
   try {
     walletError = "";
@@ -186,6 +261,8 @@ let engagement = load(PROFILE_KEY, sanitizeEngagement);
 const REMEMBER_KEY = 'numu-remember-v1';
 let session = (() => { try { return sessionStorage.getItem(SESSION_KEY) === 'app' || localStorage.getItem(REMEMBER_KEY) === 'yes' ? 'app' : 'login'; } catch { return 'login'; } })();
 let auth = { mode: 'login', errors: {}, values: {}, notice: '', showPassword: false };
+// True once the server reports real accounts (Supabase) are set up.
+let liveAccounts = false;
 const ui = { sector: 'all', query: '', sort: 'name', pickSector: 'all', pickQuery: '', pickSort: 'name', scope: 'everyone', period: 'week', agent: 'tutor', chats: {} };
 let player = null, modalTrigger = null, toastTimer;
 const root = document.querySelector('#app');
@@ -215,9 +292,31 @@ const you = p => ({ name: engagement.name, xp: p.xp, lessons: p.completedCount, 
 function markActive() { const d = qatarDateKey(); if (!state.activityDays.includes(d)) state.activityDays.push(d); }
 function award(type, label, points) { if (points > 0) state.events.push({ type, label, points, at: new Date().toISOString() }); }
 
+function renderLiveCompeteView(p) {
+  const unitStart = p.units[0];
+  const gate = !p.challengeUnlocked
+    ? `<section class="gate"><div class="gate-icon">${icon('lock', 26)}</div><div><h2>Ranked rounds unlock after Start here</h2><p>${unitStart.finished} of ${unitStart.total} lessons done. Until then, play practice rounds. They don’t count on the leaderboard.</p><div class="bar light"><span style="width:${unitStart.finished / unitStart.total * 100}%"></span></div></div>${p.nextLesson ? `<button class="btn btn-primary" data-action="open-lesson" data-id="${p.nextLesson.id}">Continue Start here</button>` : ''}</section>`
+    : '';
+  const lock = nextLockTime();
+  return renderLiveCompete({
+    live: liveChallenge,
+    loading: liveChallengeLoading,
+    error: liveChallengeError,
+    list: challengeStocks(marketStocks),
+    ui,
+    draft: liveDraft,
+    editing: liveEditing,
+    practice: !p.challengeUnlocked,
+    gate,
+    lock: { left: formatCountdown(lock - new Date()) },
+    reviewed: date => !!state.history.find(h => h.round === date)?.reviewed,
+    dayChanges: liveChallenge?.latest_changes || {}
+  });
+}
+
 /* ---------- Render ---------- */
 function render() {
-  if (session !== 'app') { document.title = 'Welcome to NUMU'; root.innerHTML = renderLogin(engagement, auth); return; }
+  if (session !== 'app') { document.title = 'Welcome to NUMU'; root.innerHTML = renderLogin(engagement, { ...auth, live: liveAccounts }); return; }
   const r = route(), p = progress();
   document.title = `${nav.find(n => n[0] === r)[1]} · NUMU`;
   const page = r === 'home' ? renderGamifiedHome(state, p, {
@@ -234,9 +333,10 @@ function render() {
         researchErrors
       )
     : r === 'learn' ? renderLearn(state, p)
+    : r === 'tutor' ? renderTutor()
     : r === 'markets' ? renderQseMarket(marketStocks, ui, marketLoading, marketError, stocks)
     : r === 'portfolio' ? renderPortfolio(wallet, walletError, pinnedAgents)
-    : r === 'compete' ? renderCompete(state, p, ui)
+    : r === 'compete' ? (liveAccounts ? renderLiveCompeteView(p) : renderCompete(state, p, ui))
     : r === 'agents'
       ? renderAgents(state, ui) +
         renderPinnedAgents(
@@ -247,18 +347,19 @@ function render() {
           pinnedAgentsError
         )
     : renderLeaderboard(state, p, ui, you(p));
-  const links = mobile => nav.map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
+  const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
   root.innerHTML = `<div class="shell">
-    <aside class="sidebar"><a class="brand" href="#home" aria-label="NUMU home">${logo()}<span class="wordmark">NUMU</span><span class="brand-ar" lang="ar">نمو</span></a>
+    <aside class="sidebar"><a class="brand" href="#home" aria-label="NUMU home">${logo()}</a>
       <nav class="side-nav" aria-label="Main">${links(false)}</nav>
       <div class="side-bottom"><button class="level-card" data-action="profile"><span class="avatar">${esc(initials(engagement.name))}</span><span><strong>${esc(engagement.name)}</strong><small>Level ${p.level.number}, ${esc(p.level.name)}</small></span></button>
       <div class="points-card"><span>Season points</span><strong>${p.season.toLocaleString('en-US')}</strong></div>
       <p class="side-note">${icon('globe', 14)} Qatar Stock Exchange</p></div></aside>
-    <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home">${logo()}<span class="wordmark">NUMU</span></a>
+    <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home" aria-label="NUMU home">${logo()}</a>
       <div class="top-actions"><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
       <main id="main" tabindex="-1" class="page page-${r}">${page}</main>
       <footer class="foot">NUMU is a learning demo. Sample prices, fictional players, no real trading.</footer></div>
     <nav class="bottom-nav" aria-label="Main">${links(true)}</nav></div>`;
+  if (r === 'tutor') attachTutor(document.getElementById('tutor-slot'));
 }
 
 /* ---------- Modals ---------- */
@@ -413,6 +514,7 @@ document.addEventListener('click', async e => {
   if (a === 'close-modal') closeModal();
   else if (a === 'goto') { closeModal(); location.hash = id; }
   else if (a === 'open-lesson') openLesson(id);
+  else if (a === 'tutor-topic') { setTutorTopic(id); closeModal(); location.hash = 'tutor'; }
   else if (a === 'player-next') { player.step += 1; const l = lessons.find(x => x.id === player.lessonId); if (player.step === l.cards.length + l.quiz.length) finishLesson(); drawPlayer(); }
   else if (a === 'player-back') { player.step = Math.max(0, player.step - 1); drawPlayer(); }
   else if (a === 'choose') { const l = lessons.find(x => x.id === player.lessonId); player.answers[player.step - l.cards.length] = Number(b.dataset.index); drawPlayer(); }
@@ -533,6 +635,37 @@ document.addEventListener('click', async e => {
   else if (a === "generate-stock-research") {
     await generateStockResearch(id);
   }
+  else if (a === 'live-toggle-pick') {
+    if (liveDraft.includes(id)) liveDraft = liveDraft.filter(x => x !== id);
+    else if (liveDraft.length >= 3) { toast('You have three picks. Remove one to swap.'); return; }
+    else liveDraft = [...liveDraft, id];
+    render();
+    document.querySelector(`[data-action="live-toggle-pick"][data-id="${id}"]`)?.focus({ preventScroll: true });
+  }
+  else if (a === 'live-pick-sector') { ui.livePickSector = id; render(); document.querySelector(`[data-action="live-pick-sector"][data-id="${id}"]`)?.focus(); }
+  else if (a === 'live-review-picks') {
+    if (liveDraft.length !== 3) { toast('Choose three stocks.'); return; }
+    openModal('Why these three?', renderLiveReasonForm(liveDraft, challengeStocks(marketStocks), liveDraftReasons), 'reason-modal');
+  }
+  else if (a === 'live-edit-picks') {
+    const entry = liveChallenge?.entry;
+    liveEditing = true;
+    liveDraft = entry ? [...entry.picks] : [];
+    liveDraftReasons = entry ? { ...entry.reasons } : {};
+    render();
+  }
+  else if (a === 'live-cancel-edit') { liveEditing = false; liveDraft = []; liveDraftReasons = {}; render(); }
+  else if (a === 'live-retry') { loadCompete(); }
+  else if (a === 'live-review-round') {
+    const h = state.history.find(x => x.round === id);
+    if (h && !h.reviewed) {
+      h.reviewed = true;
+      if (h.mode === 'ranked') award('review', `Reviewed round ${dayLabel(id, 'short')}`, rules.reviewBonus);
+      persist();
+    }
+    render();
+    toast(h?.mode === 'ranked' ? `Reviewed. +${rules.reviewBonus} points.` : 'Reviewed.');
+  }
   else if (a === 'play-round') {
     const ranked = ch.mode === 'ranked';
     ch.result = playRound(ch.round, ch.picks, { ranked });
@@ -564,7 +697,7 @@ document.addEventListener('click', async e => {
   else if (a === 'toggle-digest') { const k = b.dataset.kind === 'morning' ? 'morningEnabled' : 'eveningEnabled'; engagement[k] = !engagement[k]; persist(); b.setAttribute('aria-checked', String(engagement[k])); }
   else if (a === 'demo-unlock') { for (const id2 of units[0].lessons) if (!state.completedLessons.includes(id2)) { state.completedLessons.push(id2); award('lesson', id2, rules.lessonXp); } markActive(); if (ch.status === 'open') ch.mode = 'ranked'; persist(); closeModal(); render(); toast('Start here finished. Ranked rounds are open.'); }
   else if (a === 'demo-reset') { state = defaultState(); persist(); closeModal(); location.hash = 'home'; render(); toast('Demo reset.'); }
-  else if (a === 'demo-logout') { try { sessionStorage.setItem(SESSION_KEY, 'login'); localStorage.removeItem(REMEMBER_KEY); } catch {} session = 'login'; auth = { mode: 'login', errors: {}, values: {}, notice: '', showPassword: false }; closeModal(); render(); }
+  else if (a === 'demo-logout') { logOut(); wallet = null; liveChallenge = null; liveDraft = []; liveEditing = false; try { sessionStorage.setItem(SESSION_KEY, 'login'); localStorage.removeItem(REMEMBER_KEY); } catch {} session = 'login'; auth = { mode: 'login', errors: {}, values: {}, notice: '', showPassword: false }; closeModal(); render(); }
   else if (a === 'auth-mode') { auth = { mode: id, errors: {}, values: {}, notice: '', showPassword: false }; render(); document.querySelector('#auth-name, #auth-email')?.focus(); }
   else if (a === 'toggle-password') { auth.showPassword = !auth.showPassword; const input = document.querySelector('#auth-password'); if (input) input.type = auth.showPassword ? 'text' : 'password'; b.textContent = auth.showPassword ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(auth.showPassword)); }
   else if (a === 'forgot-password') { const { password, ...v } = readAuthForm(); auth.values = v; auth.errors = {}; auth.notice = v.email ? `In the live app we'd email a reset link to ${v.email}.` : 'Enter your email first, then tap Forgot password.'; render(); }
@@ -726,11 +859,49 @@ document.addEventListener('submit', async e => {
       return;
     }
 
+    // Real accounts: the server checks the password and returns the user.
+    // Without them (no Supabase on the server) the demo login below is used.
+    let accountUser = null;
+
+    if (await accountsAreEnabled()) {
+      liveAccounts = true;
+      const { password, ...safe } = v;
+      const submit = f.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+
+      try {
+        accountUser = mode === 'signup'
+          ? await signUp(v)
+          : await logIn(v);
+      } catch (error) {
+        auth = { ...auth, mode, values: safe, errors: {}, notice: '', error: error.message };
+        render();
+
+        const pw = document.querySelector('#auth-password');
+        if (pw) { pw.value = password; pw.focus(); }
+        return;
+      }
+
+      if (!accountUser) {
+        auth = {
+          mode: 'login',
+          errors: {},
+          values: { email: safe.email },
+          notice: 'Check your email to confirm your account, then log in.',
+          showPassword: false
+        };
+        render();
+        return;
+      }
+    }
+
     const email = v.email.trim().toLowerCase();
     const sameUser = engagement.email === email &&
       engagement.name !== 'Demo investor';
 
-    const name = mode === 'signup'
+    const name = accountUser?.name
+      ? accountUser.name
+      : mode === 'signup'
       ? v.name
       : sameUser
         ? engagement.name
@@ -766,8 +937,14 @@ document.addEventListener('submit', async e => {
 
     render();
     loadPinnedAgents();
-    if (route() === "home") {
+    if (["home", "markets"].includes(route())) {
       loadMarketStocks();
+    }
+    if (route() === "portfolio") {
+      loadWallet();
+    }
+    if (liveAccounts && route() === "compete") {
+      loadCompete();
     }
     document.querySelector('#main')?.focus();
 
@@ -776,6 +953,40 @@ document.addEventListener('submit', async e => {
         ? `Welcome to NUMU, ${engagement.name}.`
         : `Welcome back, ${engagement.name}.`
     );
+
+  } else if (f.id === 'live-reason-form') {
+    const missing = liveDraft.filter(t => !data.get(t));
+
+    if (missing.length) {
+      f.querySelector('#reason-error').textContent = `Choose a reason for ${missing.join(', ')}.`;
+      return;
+    }
+
+    const chosen = Object.fromEntries(liveDraft.map(t => [t, data.get(t)]));
+    const submit = f.querySelector('[type="submit"]');
+    if (submit) submit.disabled = true;
+
+    try {
+      const saved = await saveChallengeEntry({
+        picks: liveDraft,
+        reasons: chosen,
+        mode: isChallengeUnlocked(state.completedLessons) ? 'ranked' : 'practice'
+      });
+
+      liveChallenge = { ...(liveChallenge || { past: [], latest_changes: {} }), session_date: saved.session_date, locks_at: saved.locks_at, entry: saved.entry };
+      liveEditing = false;
+      liveDraft = [];
+      liveDraftReasons = {};
+      markActive();
+      persist();
+      closeModal();
+      render();
+      window.scrollTo(0, 0);
+      toast(`Picks locked in for ${dayLabel(saved.session_date)}.`);
+    } catch (error) {
+      f.querySelector('#reason-error').textContent = error.message;
+      if (submit) submit.disabled = false;
+    }
 
   } else if (f.id === 'reason-form') {
     const ch = state.challenge;
@@ -855,6 +1066,15 @@ document.addEventListener('submit', async e => {
 });
 
 document.addEventListener('input', e => {
+  if (e.target.id === 'live-pick-search') {
+    ui.livePickQuery = e.target.value;
+    const caret = e.target.selectionStart;
+    render();
+    const box = document.querySelector('#live-pick-search');
+    if (box) { box.focus(); box.setSelectionRange(caret, caret); }
+    return;
+  }
+
   if (e.target.id === 'market-search') {
     ui.query = e.target.value;
 
@@ -873,6 +1093,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'market-sort') { ui.sort = e.target.value; render(); document.querySelector('#market-sort')?.focus(); }
   if (e.target.id === 'pick-sort') { ui.pickSort = e.target.value; render(); document.querySelector('#pick-sort')?.focus(); }
+  if (e.target.id === 'live-pick-sort') { ui.livePickSort = e.target.value; render(); document.querySelector('#live-pick-sort')?.focus(); }
 });
 document.addEventListener('keydown', e => {
   if (!overlay.innerHTML) return;
@@ -886,6 +1107,7 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', () => {
   if (overlay.innerHTML) closeModal();
+  if (route() !== 'tutor') leaveTutor();
 
   render();
 
@@ -908,8 +1130,44 @@ window.addEventListener('hashchange', () => {
     loadPinnedAgents();
   }
 
+  if (session === "app" && liveAccounts && route() === "compete") {
+    loadCompete();
+  }
+
   window.scrollTo(0, 0);
 });
+function showLogin(notice = '') {
+  try { sessionStorage.setItem(SESSION_KEY, 'login'); localStorage.removeItem(REMEMBER_KEY); } catch {}
+  session = 'login';
+  wallet = null;
+  liveChallenge = null;
+  liveDraft = [];
+  liveEditing = false;
+  auth = { mode: 'login', errors: {}, values: {}, notice, showPassword: false };
+  closeModal();
+  render();
+}
+
+// The saved session could not be renewed (expired or logged out elsewhere).
+window.addEventListener('numu:signed-out', () => {
+  if (session === 'app') showLogin('Your session ended. Log in again.');
+});
+
+// With real accounts on, being "in the app" requires a saved account session.
+accountsAreEnabled().then(enabled => {
+  if (!enabled) return;
+  liveAccounts = true;
+
+  if (session === 'app' && !hasSession()) {
+    showLogin();
+  } else if (session !== 'app' && !document.querySelector('#auth-password')?.value) {
+    render();
+  } else if (session === 'app' && route() === 'compete') {
+    render();
+    loadCompete();
+  }
+});
+
 setInterval(() => { const lock = nextLockTime(); document.querySelectorAll('[data-countdown]').forEach(el => { el.textContent = formatCountdown(lock - new Date()); }); }, 30000);
 render();
 if (route() === "portfolio" && session === "app") {

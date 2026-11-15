@@ -3,11 +3,11 @@ import json
 from datetime import datetime, timezone
 from threading import Lock
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from api.qse_api import get_stock_price
-from api.wallet_routes import portfolio, portfolio_lock
+from api.wallet_routes import owned_quantity
 
 from typing import Literal
 from api.openai_api import ask_tutor
@@ -41,15 +41,17 @@ def get_pinned_agents():
 
 
 @router.post("/pin")
-def pin_stock(request: PinRequest):
+def pin_stock(
+    request: PinRequest,
+    authorization: str | None = Header(default=None),
+):
     """
     Pin a stock that the user currently owns.
     """
     symbol = request.symbol.strip().upper()
 
     # Check the virtual wallet first.
-    with portfolio_lock:
-        quantity = portfolio["holdings"].get(symbol, 0)
+    quantity = owned_quantity(symbol, authorization)
 
     if quantity <= 0:
         raise HTTPException(

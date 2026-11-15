@@ -2,6 +2,33 @@
 import { esc } from "./views.js";
 import { renderCompanyLogo } from "./company-logos.js";
 
+// "Closing prices · 12 Nov" when prices come from the daily update,
+// otherwise the old snapshot label. info: { data_mode, price_as_of }.
+export function priceLabel(info = {}, snapshotText = "Snapshot prices, not live") {
+  if (info.data_mode !== "daily_close" || !info.price_as_of) {
+    return snapshotText;
+  }
+
+  const date = new Date(`${info.price_as_of}T12:00:00Z`);
+
+  if (Number.isNaN(date.getTime())) return "Closing prices";
+
+  const day = date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC"
+  });
+
+  return `Closing prices · ${day}`;
+}
+
+// One sentence on where prices come from, for the small print.
+export function priceSourceNote(info = {}) {
+  return info.data_mode === "daily_close"
+    ? "the latest QSE closing prices, updated after each trading day"
+    : "a manually saved market snapshot";
+}
+
 // Matches the visual language of the original NUMU Markets page.
 const sectors = [
   { id: "banks", label: "Banks", color: "#ff681b" },
@@ -27,7 +54,7 @@ function decorateStocks(qseStocks, knownStocks) {
 
     return {
       ...stock,
-      sector: old?.sector || "other"
+      sector: stock.sector || old?.sector || "other"
     };
   });
 }
@@ -218,7 +245,7 @@ export function renderQseMarket(
 
       <div class="page-actions">
         <span class="tag">
-          Snapshot prices, not live
+          ${esc(priceLabel(qseStocks[0]))}
         </span>
       </div>
     </header>
@@ -262,8 +289,8 @@ export function renderQseMarket(
     </div>
 
     <p class="fine">
-      ${qseStocks.length} QSE stocks loaded from
-      a manually saved market snapshot.
+      ${qseStocks.length} QSE stocks. Prices come from
+      ${priceSourceNote(qseStocks[0])}.
       Sector labels are shown where available;
       unclassified companies appear under Other.
     </p>

@@ -1,3 +1,4 @@
+import { priceSourceNote } from "./qse-market.js";
 
 import { esc } from "./views.js";
 
@@ -63,7 +64,7 @@ export function renderHomeMarket(
       </div>
 
       <p class="fine">
-        Prices are from a manually saved dataset.
+        Prices come from ${priceSourceNote(stocks[0])}.
         Not live quotes or investment advice.
       </p>
     </section>

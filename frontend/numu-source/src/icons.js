@@ -39,6 +39,7 @@ const shapes = {
   play: '<path d="M7 4.5v15l12.5-7.5Z"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8m0-4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16m0 4v-4h-4"/>',
   route: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
+  video: '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
   settings: '<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/>',
   wallet: '<rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M3 9V5a2 2 0 0 1 2-2h13"/><path d="M21 12h-6a3 3 0 0 0 0 6h6"/><circle cx="16" cy="15" r=".8" fill="currentColor" stroke="none"/>',
 };
@@ -47,7 +48,7 @@ export function icon(name, size = 20) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name] || shapes.info}</svg>`;
 }
 
-/** NUMU mark: rising bars with a leaf ("Where knowledge grows wealth"). */
+/** The official NUMU logo (mark + wordmark), cut from the brand artwork in assets/. */
 export function logo() {
-  return '<svg class="brand-symbol" width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="21" width="10" height="17" rx="5" fill="#8FD18F"/><path d="M15 17a5 5 0 0 1 5-5h0a5 5 0 0 1 5 5v1.5c0-4 2.5-6.5 5-6.5a3 3 0 0 1 3 3V33a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5Z" fill="#23845A"/><path d="M15 17c3 0 6 2 7.5 5.5L25 28" stroke="#8FD18F" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M25 10c0-5.5 4-9 11-9 0 6-4.5 9-11 9Z" fill="#4CAF50"/></svg>';
+  return '<img class="brand-logo" src="/assets/numu-logo.png" alt="NUMU" width="427" height="144" decoding="async">';
 }

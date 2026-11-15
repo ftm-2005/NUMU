@@ -1,5 +1,6 @@
 
 import { esc } from "./views.js";
+import { priceLabel, priceSourceNote } from "./qse-market.js";
 
 function money(value) {
   return Number(value).toLocaleString("en-US", {
@@ -40,7 +41,7 @@ export function renderPortfolio(
           Practice investing with virtual Qatari riyals.
         </p>
       </div>
-      <span class="tag">Simulation · Snapshot prices</span>
+      <span class="tag">Simulation · ${esc(priceLabel(portfolio, "Snapshot prices"))}</span>
     </header>
 
     <section class="panel">
@@ -66,7 +67,7 @@ export function renderPortfolio(
     <section class="panel" style="margin-top:18px">
       <h2>Simulated trading</h2>
       <p class="lede">
-        Prices come from a manually saved QSE snapshot.
+        Prices come from ${priceSourceNote(portfolio)}.
         No real money or trades are involved.
       </p>
 

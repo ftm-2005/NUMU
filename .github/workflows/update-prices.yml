@@ -1,0 +1,52 @@
+# Saves the day's QSE closing prices to Supabase.
+#
+# Runs twice per trading day:
+# - Sunday to Thursday at 17:00 UTC (20:00 Doha), after the 13:15 close
+# - Monday to Friday at 03:00 UTC (06:00 Doha), to catch a source that
+#   published the close late. If the evening run already saved it, the
+#   morning run sees unchanged prices and saves nothing.
+# Can also be run by hand from the Actions tab ("Run workflow").
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL  e.g. https://xxxx.supabase.co
+#   SUPABASE_KEY  the project's secret key
+
+name: Update QSE prices
+
+on:
+  schedule:
+    - cron: "0 17 * * 0-4"
+    - cron: "0 3 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install requests==2.34.2 beautifulsoup4==4.15.0 python-dotenv==1.2.4 supabase==2.33.0
+
+      - name: Update prices
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: python snapshots/update_prices.py

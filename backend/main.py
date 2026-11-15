@@ -6,6 +6,9 @@ from api.wallet_routes import router as wallet_router
 from api.tutor_routes import router as tutor_router
 from api.research_routes import router as research_router
 from api.agent_routes import router as agent_router
+from api.avatar_routes import router as avatar_router
+from api.auth_routes import router as auth_router
+from api.challenge_routes import router as challenge_router
 from api.qse_api import get_all_stocks
 
 app = FastAPI(title="NUMU API", version="0.1.0")
@@ -20,13 +23,16 @@ app.add_middleware(
     allow_origins=["http://127.0.0.1:4173",
                    "http://localhost:4173"],
     allow_methods=["GET", "POST",  "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(wallet_router)
 app.include_router(tutor_router)
 app.include_router(research_router)
 app.include_router(agent_router)
+app.include_router(avatar_router)
+app.include_router(auth_router)
+app.include_router(challenge_router)
 
 # Temporary sample data (not live market prices)
 stocks = {

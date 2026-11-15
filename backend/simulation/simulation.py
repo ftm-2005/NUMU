@@ -58,7 +58,7 @@ def buy_stock(portfolio, symbol, quantity):
         "timestamp": datetime.now(
             timezone.utc
         ).isoformat(),
-        "data_mode": "manual_snapshot"
+        "data_mode": stock.get("data_mode", "manual_snapshot")
     }
 
     portfolio["transactions"].append(transaction)
@@ -107,7 +107,7 @@ def sell_stock(portfolio, symbol, quantity):
         "timestamp": datetime.now(
             timezone.utc
         ).isoformat(),
-        "data_mode": "manual_snapshot"
+        "data_mode": stock.get("data_mode", "manual_snapshot")
     }
 
     portfolio["transactions"].append(transaction)
