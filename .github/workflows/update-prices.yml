@@ -7,7 +7,8 @@
 #   morning run sees unchanged prices and saves nothing.
 # Can also be run by hand from the Actions tab ("Run workflow").
 #
-# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions).
+# Without them the job skips instead of failing:
 #   SUPABASE_URL  e.g. https://xxxx.supabase.co
 #   SUPABASE_KEY  the project's secret key
 
@@ -38,14 +39,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Only the repo that has the Supabase secrets runs the update.
+      # A copy without them (e.g. the team repo) skips quietly.
+      - name: Check for Supabase secrets
+        id: check
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "No Supabase secrets on this repo, skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.skip != 'true'
         with:
           python-version: "3.12"
 
       - name: Install packages
+        if: steps.check.outputs.skip != 'true'
         run: pip install requests==2.34.2 beautifulsoup4==4.15.0 python-dotenv==1.2.4 supabase==2.33.0
 
       - name: Update prices
+        if: steps.check.outputs.skip != 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
