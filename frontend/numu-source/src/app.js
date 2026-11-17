@@ -360,7 +360,7 @@ function render() {
       <div class="side-bottom"><button class="level-card" data-action="profile"><span class="avatar">${esc(initials(engagement.name))}</span><span><strong>${esc(engagement.name)}</strong><small>Level ${p.level.number}, ${esc(shopTitle(state, p.level.name))}</small></span></button>
       <a href="#shop" class="points-card" title="Spend your Season points in the Shop"><span>Season points</span><strong>${shopBalance(state, p.season).toLocaleString('en-US')}</strong></a>
       <p class="side-note">${icon('globe', 14)} Qatar Stock Exchange</p></div></aside>
-    <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home">${logo()}
+    <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home" aria-label="NUMU home">${logo()}
       </a>
       <div class="top-actions"><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
       <main id="main" tabindex="-1" class="page page-${r}">${page}</main>
