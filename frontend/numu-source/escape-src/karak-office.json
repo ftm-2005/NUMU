@@ -1,0 +1,57 @@
+{
+  "id": "karak-office",
+  "lines": {
+    "intro": {
+      "en": "Hi, it's Claire on the walkie-talkie! You're locked in Hamad's office. The spare key is in the safe, and every digit of its code is hidden in the business numbers around you. Tap things, work them out, and call me if you get stuck. The clock is ticking!",
+      "ar": "مرحباً، أنا كلير على جهاز اللاسلكي! أنت محتجز في مكتب حمد. المفتاح الاحتياطي داخل الخزنة، وكل رقم من رمزها مخبأ في أرقام الشركة من حولك. اضغط على الأشياء، واحسب الأرقام، واتصل بي إذا علقت. الوقت يمضي!"
+    },
+    "profit-1": {
+      "en": "Profit is what's left after paying every cost. The costs are hiding around the room. Check the calendar, the laptop, and the desk drawer.",
+      "ar": "الربح هو ما يتبقى بعد دفع كل التكاليف. التكاليف مخبأة في أرجاء الغرفة. تفقّد التقويم، والحاسوب، ودرج المكتب."
+    },
+    "profit-2": {
+      "en": "Add the three costs: one hundred and twenty thousand, one hundred and fifty thousand, and fifty thousand. Then take that away from four hundred thousand.",
+      "ar": "اجمع التكاليف الثلاث: مئة وعشرون ألفاً، ومئة وخمسون ألفاً، وخمسون ألفاً. ثم اطرح المجموع من أربعمئة ألف."
+    },
+    "dividend-1": {
+      "en": "The board pays out half of the profit, and splits it equally across every share.",
+      "ar": "مجلس الإدارة يوزّع نصف الربح، ويقسمه بالتساوي على كل الأسهم."
+    },
+    "dividend-2": {
+      "en": "Half of eighty thousand is forty thousand. Now divide that by ten thousand shares.",
+      "ar": "نصف ثمانين ألفاً هو أربعون ألفاً. والآن اقسمه على عشرة آلاف سهم."
+    },
+    "pe-1": {
+      "en": "First find earnings per share: the profit divided by the number of shares. Then divide the share price by that.",
+      "ar": "أولاً احسب ربحية السهم: الربح مقسوماً على عدد الأسهم. ثم اقسم سعر السهم على الناتج."
+    },
+    "pe-2": {
+      "en": "Eighty thousand divided by ten thousand is eight riyals per share. So it's forty, divided by eight.",
+      "ar": "ثمانون ألفاً تقسيم عشرة آلاف يساوي ثمانية ريالات للسهم. إذن هي أربعون تقسيم ثمانية."
+    },
+    "scam-1": {
+      "en": "Real investments never guarantee big returns, and nobody honest pressures you to send money today.",
+      "ar": "الاستثمارات الحقيقية لا تضمن أبداً عوائد كبيرة، ولا أحد صادق يضغط عليك لترسل المال اليوم."
+    },
+    "scam-2": {
+      "en": "Look for the words guaranteed and today. That's the scam.",
+      "ar": "ابحث عن كلمتي مضمون واليوم. تلك هي رسالة الاحتيال."
+    },
+    "safe-1": {
+      "en": "Enter the four digits in the order they appear on your code card.",
+      "ar": "أدخل الأرقام الأربعة بالترتيب الذي تظهر به على بطاقة الرمز."
+    },
+    "safe-open": {
+      "en": "Click! The safe is open, and there's the key. Now get to the door!",
+      "ar": "تك! الخزنة مفتوحة، وها هو المفتاح. والآن توجّه إلى الباب!"
+    },
+    "win": {
+      "en": "You did it! You read an income statement, worked out a dividend and a P/E, and spotted a scam. That's real investor thinking. See you in the next room!",
+      "ar": "لقد نجحت! قرأت قائمة الدخل، وحسبت توزيعات الأرباح ومكرر الربحية، واكتشفت رسالة احتيال. هذا تفكير مستثمر حقيقي. أراك في الغرفة القادمة!"
+    },
+    "timeup": {
+      "en": "Time's up! Don't worry. You can keep going in practice mode, and every clue still counts for learning.",
+      "ar": "انتهى الوقت! لا تقلق، يمكنك المتابعة في وضع التدريب، فكل دليل ما زال مفيداً للتعلّم."
+    }
+  }
+}

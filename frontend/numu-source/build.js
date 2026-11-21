@@ -1,4 +1,4 @@
-import { mkdir, copyFile, readdir } from 'node:fs/promises';
+import { mkdir, copyFile, readdir, cp } from 'node:fs/promises';
 await mkdir('dist/src', { recursive: true });
 for (const name of ['index.html', 'favicon.svg', 'favicon.ico']) await copyFile(name, `dist/${name}`);
 await mkdir('dist/assets', { recursive: true });
@@ -8,12 +8,9 @@ for (const name of await readdir('src')) {
 }
 console.log('Static NUMU build created in dist/');
 
-// Preserve static badge/logo assets in the Vercel production build.
-for (const folder of ['badges', 'logos', 'shop-frames']) {
+// Preserve static asset folders (badges, logos, lecture and escape-room audio, including subfolders).
+for (const folder of ['badges', 'logos', 'shop-frames', 'lectures', 'escape']) {
   try {
-    await mkdir(`dist/src/${folder}`, { recursive: true });
-    for (const name of await readdir(`src/${folder}`)) {
-      await copyFile(`src/${folder}/${name}`, `dist/src/${folder}/${name}`);
-    }
+    await cp(`src/${folder}`, `dist/src/${folder}`, { recursive: true });
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }

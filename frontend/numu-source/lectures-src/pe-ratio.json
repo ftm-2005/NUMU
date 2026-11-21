@@ -1,0 +1,1053 @@
+{
+  "id": "pe-ratio",
+  "lessonId": "pe-ratio",
+  "order": 4,
+  "university": [
+    "mit-15401-equities"
+  ],
+  "sources": [
+    "os-6-5",
+    "os-11-1"
+  ],
+  "title": {
+    "en": "Is it cheap? Meet the P/E ratio",
+    "ar": "هل السهم رخيص؟ تعرّف على مكرر الربحية"
+  },
+  "summary": {
+    "en": "Two karak shops, one big lesson: what you really pay for profit.",
+    "ar": "محلّا كرك ودرس كبير: ماذا تدفع فعلاً مقابل الربح."
+  },
+  "segments": [
+    {
+      "type": "board",
+      "chapter": {
+        "en": "The price tag puzzle",
+        "ar": "لغز السعر"
+      },
+      "cite": "os-6-5"
+    },
+    {
+      "say": {
+        "en": "Hi, I'm Claire! Today we're cracking one of the most famous numbers in investing: the {a}P/E ratio.",
+        "ar": "مرحباً، أنا كلير! اليوم سنفكّ لغز واحد من أشهر الأرقام في عالم الاستثمار: {a}مكرر الربحية."
+      },
+      "draw": [
+        {
+          "id": "t1",
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 46,
+          "color": "ink",
+          "text": {
+            "en": "Is it cheap? Meet P/E",
+            "ar": "هل هو رخيص؟ تعرّف على P/E"
+          }
+        },
+        {
+          "at": "a",
+          "type": "underline",
+          "target": "t1",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Picture this. Two karak shops on the Corniche are {b}up for sale.",
+        "ar": "تخيّل معي: محلّان للكرك على الكورنيش {b}معروضان للبيع."
+      },
+      "draw": [
+        {
+          "at": "b",
+          "type": "icon",
+          "name": "shop",
+          "x": 270,
+          "y": 196,
+          "size": 118,
+          "color": "ink"
+        },
+        {
+          "at": "b",
+          "delay": 0.35,
+          "type": "icon",
+          "name": "shop",
+          "x": 730,
+          "y": 196,
+          "size": 118,
+          "color": "ink"
+        },
+        {
+          "at": "b",
+          "delay": 0.7,
+          "type": "text",
+          "x": 270,
+          "y": 290,
+          "size": 30,
+          "align": "center",
+          "text": {
+            "en": "Shop A",
+            "ar": "المحل 1"
+          }
+        },
+        {
+          "at": "b",
+          "delay": 0.9,
+          "type": "text",
+          "x": 730,
+          "y": 290,
+          "size": 30,
+          "align": "center",
+          "text": {
+            "en": "Shop B",
+            "ar": "المحل 2"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Shop A costs {c}one hundred thousand riyals. Shop B costs {d}three hundred thousand.",
+        "ar": "المحل الأول سعره {c}مئة ألف ريال، والمحل الثاني سعره {d}ثلاثمئة ألف ريال."
+      },
+      "draw": [
+        {
+          "at": "c",
+          "type": "text",
+          "x": 270,
+          "y": 332,
+          "size": 31,
+          "align": "center",
+          "color": "blue",
+          "text": {
+            "en": "QR 100,000",
+            "ar": "100,000 ريال"
+          }
+        },
+        {
+          "at": "d",
+          "type": "text",
+          "x": 730,
+          "y": 332,
+          "size": 31,
+          "align": "center",
+          "color": "blue",
+          "text": {
+            "en": "QR 300,000",
+            "ar": "300,000 ريال"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "So Shop A is the cheaper deal, right? {e}Not so fast.",
+        "ar": "إذن المحل الأول هو الصفقة الأرخص، صح؟ {e}ليس بهذه السرعة."
+      },
+      "draw": [
+        {
+          "at": "e",
+          "type": "text",
+          "x": 500,
+          "y": 236,
+          "size": 92,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "?",
+            "ar": "؟"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Shop A makes {f}five thousand riyals of profit a year. Shop B makes {g}thirty thousand.",
+        "ar": "المحل الأول يربح {f}خمسة آلاف ريال في السنة، أما المحل الثاني فيربح {g}ثلاثين ألفاً."
+      },
+      "draw": [
+        {
+          "at": "f",
+          "type": "text",
+          "x": 270,
+          "y": 374,
+          "size": 24,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "profit: QR 5,000 / year",
+            "ar": "الربح: 5,000 ريال سنوياً"
+          }
+        },
+        {
+          "at": "g",
+          "type": "text",
+          "x": 730,
+          "y": 374,
+          "size": 24,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "profit: QR 30,000 / year",
+            "ar": "الربح: 30,000 ريال سنوياً"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Here's the trick: divide the price by the yearly profit. Shop A: {h}one hundred thousand divided by five thousand {i}is twenty. Shop B: {j}three hundred thousand divided by thirty thousand {k}is ten.",
+        "ar": "وهنا الحيلة: اقسم السعر على الربح السنوي. المحل الأول: {h}مئة ألف تقسيم خمسة آلاف {i}يساوي عشرين. المحل الثاني: {j}ثلاثمئة ألف تقسيم ثلاثين ألفاً {k}يساوي عشرة."
+      },
+      "draw": [
+        {
+          "type": "row",
+          "x": 270,
+          "y": 436,
+          "size": 31,
+          "dir": "ltr",
+          "tokens": [
+            {
+              "at": "h",
+              "text": "100,000 ÷ 5,000 ="
+            },
+            {
+              "at": "i",
+              "id": "peA",
+              "text": "20",
+              "color": "red",
+              "size": 40
+            }
+          ]
+        },
+        {
+          "at": "i",
+          "delay": 0.25,
+          "type": "circle",
+          "target": "peA",
+          "color": "red"
+        },
+        {
+          "type": "row",
+          "x": 730,
+          "y": 436,
+          "size": 31,
+          "dir": "ltr",
+          "tokens": [
+            {
+              "at": "j",
+              "text": "300,000 ÷ 30,000 ="
+            },
+            {
+              "at": "k",
+              "id": "peB",
+              "text": "10",
+              "color": "green",
+              "size": 40
+            }
+          ]
+        },
+        {
+          "at": "k",
+          "delay": 0.25,
+          "type": "circle",
+          "target": "peB",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "That number is the P/E. With Shop B, you pay {l}ten riyals for every one riyal of yearly profit. With Shop A, you pay {m}twenty! So the shop with the smaller price tag is actually the {n}pricier deal.",
+        "ar": "هذا الرقم هو مكرر الربحية. مع المحل الثاني، تدفع {l}عشرة ريالات مقابل كل ريال من الربح السنوي. ومع المحل الأول تدفع {m}عشرين! يعني المحل صاحب السعر الأصغر هو في الحقيقة {n}الصفقة الأغلى."
+      },
+      "draw": [
+        {
+          "at": "l",
+          "type": "text",
+          "x": 730,
+          "y": 494,
+          "size": 23,
+          "align": "center",
+          "text": {
+            "en": "pay 10 riyals for each riyal of profit",
+            "ar": "تدفع 10 ريالات لكل ريال ربح"
+          }
+        },
+        {
+          "at": "m",
+          "type": "text",
+          "x": 270,
+          "y": 494,
+          "size": 23,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "pay 20 riyals for each riyal of profit!",
+            "ar": "تدفع 20 ريالاً لكل ريال ربح!"
+          }
+        },
+        {
+          "at": "n",
+          "type": "stamp",
+          "x": 270,
+          "y": 553,
+          "size": 30,
+          "rot": -6,
+          "color": "red",
+          "text": {
+            "en": "the pricier deal",
+            "ar": "الصفقة الأغلى"
+          }
+        },
+        {
+          "at": "n",
+          "delay": 0.8,
+          "type": "stamp",
+          "x": 730,
+          "y": 553,
+          "size": 30,
+          "rot": 4,
+          "color": "green",
+          "text": {
+            "en": "better value",
+            "ar": "قيمة أفضل"
+          }
+        }
+      ]
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "Shares work the same way",
+        "ar": "الأسهم بنفس الطريقة"
+      },
+      "cite": "os-6-5"
+    },
+    {
+      "say": {
+        "en": "Shares work exactly the same way. The P/E is the {o}share price, divided by the {p}earnings per share.",
+        "ar": "الأسهم تعمل بنفس الطريقة تماماً. مكرر الربحية هو {o}سعر السهم، مقسوماً على {p}ربحية السهم."
+      },
+      "draw": [
+        {
+          "type": "row",
+          "x": 500,
+          "y": 150,
+          "size": 44,
+          "dir": "lang",
+          "tokens": [
+            {
+              "text": {
+                "en": "P/E =",
+                "ar": "= P/E"
+              }
+            },
+            {
+              "at": "o",
+              "text": {
+                "en": "Price",
+                "ar": "السعر"
+              },
+              "color": "blue"
+            },
+            {
+              "text": "÷"
+            },
+            {
+              "at": "p",
+              "id": "eps",
+              "text": {
+                "en": "Earnings per share",
+                "ar": "ربحية السهم"
+              },
+              "color": "green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Earnings per share, or {q}EPS, is the company's yearly profit, split across {r}every single share.",
+        "ar": "ربحية السهم هي {q}ربح الشركة السنوي، مقسوماً على {r}عدد أسهمها كلها."
+      },
+      "draw": [
+        {
+          "at": "q",
+          "type": "underline",
+          "target": "eps",
+          "color": "green"
+        },
+        {
+          "at": "q",
+          "delay": 0.4,
+          "type": "text",
+          "x": 500,
+          "y": 228,
+          "size": 25,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "EPS = yearly profit ÷ number of shares",
+            "ar": "ربحية السهم = الربح السنوي ÷ عدد الأسهم"
+          }
+        },
+        {
+          "at": "r",
+          "type": "icon",
+          "name": "pie",
+          "x": 500,
+          "y": 296,
+          "size": 74,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Say a share costs {s}eighteen riyals and earns {t}one riyal eighty a year. Eighteen divided by one point eight {u}is ten.",
+        "ar": "لنفترض أن سعر السهم {s}ثمانية عشر ريالاً، وربحيته {t}ريال وثمانون درهماً في السنة. ثمانية عشر تقسيم واحد فاصلة ثمانية {u}يساوي عشرة."
+      },
+      "draw": [
+        {
+          "type": "row",
+          "x": 500,
+          "y": 404,
+          "size": 42,
+          "dir": "ltr",
+          "tokens": [
+            {
+              "at": "s",
+              "text": {
+                "en": "QR 18",
+                "ar": "18"
+              },
+              "color": "blue"
+            },
+            {
+              "at": "t",
+              "text": {
+                "en": "÷ QR 1.80",
+                "ar": "÷ 1.80"
+              },
+              "color": "green"
+            },
+            {
+              "at": "u",
+              "id": "ten",
+              "text": "= 10",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "at": "u",
+          "delay": 0.3,
+          "type": "circle",
+          "target": "ten",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "A P/E of ten. You pay {v}ten riyals for every riyal of profit, {w}just like Shop B.",
+        "ar": "مكرر ربحية عشرة. تدفع {v}عشرة ريالات مقابل كل ريال من الربح، {w}تماماً مثل المحل الثاني."
+      },
+      "draw": [
+        {
+          "at": "v",
+          "type": "text",
+          "x": 430,
+          "y": 476,
+          "size": 25,
+          "align": "center",
+          "text": {
+            "en": "you pay 10 riyals for every 1 riyal of profit",
+            "ar": "تدفع 10 ريالات مقابل كل ريال ربح"
+          }
+        },
+        {
+          "at": "w",
+          "type": "arrow",
+          "from": [
+            690,
+            470
+          ],
+          "to": [
+            790,
+            505
+          ],
+          "bend": -0.3,
+          "color": "ink"
+        },
+        {
+          "at": "w",
+          "delay": 0.3,
+          "type": "icon",
+          "name": "shop",
+          "x": 850,
+          "y": 505,
+          "size": 70,
+          "color": "green"
+        },
+        {
+          "at": "w",
+          "delay": 0.6,
+          "type": "text",
+          "x": 850,
+          "y": 572,
+          "size": 22,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "just like Shop B",
+            "ar": "مثل المحل 2"
+          }
+        }
+      ]
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "Low or high?",
+        "ar": "منخفض أم مرتفع؟"
+      },
+      "cite": "os-11-1"
+    },
+    {
+      "say": {
+        "en": "So, is a low P/E always a bargain? {x}Honestly? Not always.",
+        "ar": "إذن، هل مكرر الربحية المنخفض صفقة دائماً؟ {x}بصراحة، ليس دائماً."
+      },
+      "draw": [
+        {
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "Low P/E = bargain?",
+            "ar": "P/E منخفض = صفقة؟"
+          }
+        },
+        {
+          "at": "x",
+          "type": "line",
+          "from": [
+            500,
+            135
+          ],
+          "to": [
+            500,
+            365
+          ],
+          "color": "grey"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "A {y}low P/E can mean a {z}hidden gem. Or it can mean the market thinks {A}profits are about to fall.",
+        "ar": "مكرر الربحية {y}المنخفض قد يعني {z}جوهرة مخفية، أو قد يعني أن السوق يتوقع {A}تراجع الأرباح."
+      },
+      "draw": [
+        {
+          "at": "y",
+          "type": "text",
+          "x": 270,
+          "y": 168,
+          "size": 38,
+          "align": "center",
+          "color": "blue",
+          "text": {
+            "en": "Low P/E",
+            "ar": "P/E منخفض"
+          }
+        },
+        {
+          "at": "z",
+          "type": "icon",
+          "name": "gem",
+          "x": 190,
+          "y": 252,
+          "size": 70,
+          "color": "green"
+        },
+        {
+          "at": "z",
+          "delay": 0.4,
+          "type": "text",
+          "x": 190,
+          "y": 322,
+          "size": 24,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "hidden gem?",
+            "ar": "جوهرة مخفية؟"
+          }
+        },
+        {
+          "at": "A",
+          "type": "icon",
+          "name": "chart-down",
+          "x": 350,
+          "y": 252,
+          "size": 70,
+          "color": "red"
+        },
+        {
+          "at": "A",
+          "delay": 0.4,
+          "type": "text",
+          "x": 350,
+          "y": 322,
+          "size": 24,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "profits falling?",
+            "ar": "أرباح ستتراجع؟"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "A {B}high P/E can mean people expect {C}fast growth. Or it's just {D}hype that might fade.",
+        "ar": "أما مكرر الربحية {B}المرتفع فقد يعني أن الناس يتوقعون {C}نمواً سريعاً، أو أنه مجرد {D}حماس قد يتلاشى."
+      },
+      "draw": [
+        {
+          "at": "B",
+          "type": "text",
+          "x": 730,
+          "y": 168,
+          "size": 38,
+          "align": "center",
+          "color": "orange",
+          "text": {
+            "en": "High P/E",
+            "ar": "P/E مرتفع"
+          }
+        },
+        {
+          "at": "C",
+          "type": "icon",
+          "name": "chart-up",
+          "x": 650,
+          "y": 252,
+          "size": 70,
+          "color": "green"
+        },
+        {
+          "at": "C",
+          "delay": 0.4,
+          "type": "text",
+          "x": 650,
+          "y": 322,
+          "size": 24,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "fast growth?",
+            "ar": "نمو سريع؟"
+          }
+        },
+        {
+          "at": "D",
+          "type": "icon",
+          "name": "balloon",
+          "x": 810,
+          "y": 252,
+          "size": 70,
+          "color": "red"
+        },
+        {
+          "at": "D",
+          "delay": 0.4,
+          "type": "text",
+          "x": 810,
+          "y": 322,
+          "size": 24,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "hype that fades?",
+            "ar": "حماس سيتلاشى؟"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "The number alone never tells the whole story. You always ask: {E}why?",
+        "ar": "الرقم وحده لا يحكي القصة كاملة. اسأل دائماً: {E}لماذا؟"
+      },
+      "draw": [
+        {
+          "at": "E",
+          "id": "why",
+          "type": "text",
+          "x": 500,
+          "y": 505,
+          "size": 76,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "WHY?",
+            "ar": "لماذا؟"
+          }
+        },
+        {
+          "at": "E",
+          "delay": 0.5,
+          "type": "circle",
+          "target": "why",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "Compare like with like",
+        "ar": "قارن الشبيه بالشبيه"
+      },
+      "cite": "os-11-1"
+    },
+    {
+      "say": {
+        "en": "One last golden rule: {F}compare like with like.",
+        "ar": "وقاعدة ذهبية أخيرة: {F}قارن الشبيه بالشبيه."
+      },
+      "draw": [
+        {
+          "at": "F",
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "Compare like with like",
+            "ar": "قارن الشبيه بالشبيه"
+          }
+        },
+        {
+          "type": "text",
+          "x": 940,
+          "y": 140,
+          "size": 18,
+          "align": "right",
+          "color": "grey",
+          "text": {
+            "en": "example numbers",
+            "ar": "أرقام توضيحية"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Banks usually trade on {G}lower P/Es than fast-growing companies.",
+        "ar": "البنوك عادةً لها {G}مكرر ربحية أقل من الشركات سريعة النمو."
+      },
+      "draw": [
+        {
+          "type": "bars",
+          "id": "bars",
+          "x": 110,
+          "y": 160,
+          "w": 560,
+          "h": 320,
+          "max": 25,
+          "items": [
+            {
+              "at": "G",
+              "label": {
+                "en": "Bank A",
+                "ar": "بنك أ"
+              },
+              "value": 9,
+              "color": "blue"
+            },
+            {
+              "label": {
+                "en": "Bank B",
+                "ar": "بنك ب"
+              },
+              "value": 11,
+              "color": "blue"
+            },
+            {
+              "label": {
+                "en": "Bank C",
+                "ar": "بنك ج"
+              },
+              "value": 10,
+              "color": "blue"
+            },
+            {
+              "at": "I",
+              "label": {
+                "en": "Dairy co.",
+                "ar": "شركة ألبان"
+              },
+              "value": 22,
+              "color": "grey"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "So compare a bank with {H}other banks... not with a {I}dairy company.",
+        "ar": "لذلك قارن البنك {H}بالبنوك الأخرى، وليس {I}بشركة ألبان."
+      },
+      "draw": [
+        {
+          "at": "H",
+          "type": "box",
+          "x": 128,
+          "y": 300,
+          "w": 396,
+          "h": 222,
+          "color": "green"
+        },
+        {
+          "at": "H",
+          "delay": 0.4,
+          "type": "text",
+          "x": 326,
+          "y": 278,
+          "size": 26,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "fair comparison ✓",
+            "ar": "مقارنة عادلة ✓"
+          }
+        },
+        {
+          "at": "I",
+          "delay": 0.9,
+          "type": "cross",
+          "x": 558,
+          "y": 180,
+          "w": 104,
+          "h": 312,
+          "color": "red"
+        },
+        {
+          "at": "I",
+          "delay": 1.3,
+          "type": "arrow",
+          "from": [
+            760,
+            318
+          ],
+          "to": [
+            672,
+            330
+          ],
+          "bend": 0.2,
+          "color": "red"
+        },
+        {
+          "at": "I",
+          "delay": 1.5,
+          "type": "text",
+          "x": 860,
+          "y": 300,
+          "size": 24,
+          "w": 230,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "different business, different 'normal' P/E",
+            "ar": "نشاط مختلف = P/E طبيعي مختلف"
+          }
+        }
+      ]
+    },
+    {
+      "type": "checkin",
+      "say": {
+        "en": "Quick check! A share costs twelve riyals and earns one riyal fifty a year. What's its P/E?",
+        "ar": "اختبار سريع! سهم سعره اثنا عشر ريالاً، وربحيته ريال ونصف في السنة. كم مكرر ربحيته؟"
+      },
+      "q": {
+        "en": "Price QR 12, earnings per share QR 1.50. What's the P/E?",
+        "ar": "السعر 12 ريالاً، وربحية السهم 1.50 ريال. كم مكرر الربحية؟"
+      },
+      "options": [
+        {
+          "en": "8",
+          "ar": "8"
+        },
+        {
+          "en": "18",
+          "ar": "18"
+        },
+        {
+          "en": "1.5",
+          "ar": "1.5"
+        }
+      ],
+      "answer": 0,
+      "right": {
+        "en": "Yes! Twelve divided by one point five is eight. You've got it.",
+        "ar": "صحيح! اثنا عشر تقسيم واحد ونصف يساوي ثمانية. أحسنت."
+      },
+      "wrong": {
+        "en": "Not quite. It's price divided by earnings per share: twelve divided by one point five is eight.",
+        "ar": "ليس تماماً. القاعدة هي السعر تقسيم ربحية السهم: اثنا عشر تقسيم واحد ونصف يساوي ثمانية."
+      }
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "What you learned",
+        "ar": "ماذا تعلّمت"
+      },
+      "cite": "os-6-5"
+    },
+    {
+      "say": {
+        "en": "Let's wrap up. {J}P/E is the price, divided by yearly earnings per share.",
+        "ar": "لنلخّص. {J}مكرر الربحية هو السعر مقسوماً على ربحية السهم السنوية."
+      },
+      "draw": [
+        {
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "What you learned",
+            "ar": "ماذا تعلّمت"
+          }
+        },
+        {
+          "type": "text",
+          "x": 60,
+          "y": 578,
+          "size": 18,
+          "color": "grey",
+          "text": {
+            "en": "Educational only, not investment advice.",
+            "ar": "لأغراض تعليمية فقط، وليست نصيحة استثمارية."
+          }
+        },
+        {
+          "at": "J",
+          "type": "card",
+          "x": 60,
+          "y": 112,
+          "w": 420,
+          "h": 172,
+          "color": "blue",
+          "term": {
+            "en": "P/E",
+            "ar": "P/E"
+          },
+          "def": {
+            "en": "Share price ÷ yearly earnings per share",
+            "ar": "سعر السهم ÷ ربحية السهم السنوية"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "It tells you {K}how many riyals you pay for each riyal of profit.",
+        "ar": "وهو يخبرك {K}كم ريالاً تدفع مقابل كل ريال من الربح."
+      },
+      "draw": [
+        {
+          "at": "K",
+          "type": "card",
+          "x": 520,
+          "y": 112,
+          "w": 420,
+          "h": 172,
+          "color": "green",
+          "term": {
+            "en": "What it means",
+            "ar": "معناه"
+          },
+          "def": {
+            "en": "Riyals you pay for each riyal of yearly profit",
+            "ar": "كم ريالاً تدفع مقابل كل ريال ربح سنوي"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "{L}Low isn't always cheap, and high isn't always expensive. Always ask why.",
+        "ar": "{L}المنخفض ليس رخيصاً دائماً، والمرتفع ليس غالياً دائماً. اسأل دائماً: لماذا؟"
+      },
+      "draw": [
+        {
+          "at": "L",
+          "type": "card",
+          "x": 60,
+          "y": 312,
+          "w": 420,
+          "h": 172,
+          "color": "orange",
+          "term": {
+            "en": "Low ≠ cheap",
+            "ar": "منخفض ≠ رخيص"
+          },
+          "def": {
+            "en": "Low or high, always ask why",
+            "ar": "منخفض أو مرتفع؟ اسأل دائماً لماذا"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "And {M}compare companies in the same sector. That's it, {N}you now speak P/E!",
+        "ar": "و{M}قارن بين الشركات في نفس القطاع. وهكذا، {N}أصبحت تفهم لغة مكرر الربحية!"
+      },
+      "draw": [
+        {
+          "at": "M",
+          "type": "card",
+          "x": 520,
+          "y": 312,
+          "w": 420,
+          "h": 172,
+          "color": "purple",
+          "term": {
+            "en": "Same sector",
+            "ar": "نفس القطاع"
+          },
+          "def": {
+            "en": "Compare banks with banks",
+            "ar": "قارن البنوك بالبنوك"
+          }
+        },
+        {
+          "at": "N",
+          "type": "stamp",
+          "x": 760,
+          "y": 540,
+          "size": 38,
+          "rot": -5,
+          "color": "green",
+          "text": {
+            "en": "You speak P/E!",
+            "ar": "أصبحت تفهم P/E!"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -258,6 +258,7 @@ export function earnedBadges(state = {}) {
   if (unitsStatus[1].complete) earned.add('risk-aware');
   if (unitsStatus[2].complete) earned.add('analyst');
   if (completed.length === lessons.length) earned.add('graduate');
+  if (Object.values(state.escapes || {}).some(e => e && !e.practice)) earned.add('escape-artist');
   return badges.map(b => ({ ...b, earned: earned.has(b.id) }));
 }
 

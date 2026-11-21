@@ -1,0 +1,193 @@
+{
+  "id": "compounding",
+  "lessonId": "compounding",
+  "order": 3,
+  "university": ["mit-15401-pv"],
+  "sources": ["os-7-2"],
+  "title": { "en": "Let time do some of the work", "ar": "دع الوقت يعمل لصالحك" },
+  "summary": { "en": "Interest on interest, the rule of 72, and why starting early matters.", "ar": "الفائدة على الفائدة، وقاعدة 72، ولماذا يهم أن تبدأ مبكراً." },
+  "segments": [
+    { "type": "board", "chapter": { "en": "Interest on interest", "ar": "فائدة على الفائدة" }, "cite": "os-7-2" },
+    {
+      "say": {
+        "en": "Today's lesson is about a quiet superpower: {a}compounding.",
+        "ar": "درس اليوم عن قوة خارقة هادئة: {a}العائد المركّب."
+      },
+      "draw": [
+        { "id": "t1", "type": "text", "x": 60, "y": 74, "size": 46, "text": { "en": "Compounding", "ar": "العائد المركّب" } },
+        { "at": "a", "type": "underline", "target": "t1", "color": "green" }
+      ]
+    },
+    {
+      "say": {
+        "en": "Say you invest {b}one thousand riyals, and it grows {c}seven percent a year. These are example numbers. Real returns go up and down.",
+        "ar": "لنفترض أنك استثمرت {b}ألف ريال، وأنها تنمو {c}سبعة بالمئة سنوياً. هذه أرقام توضيحية، فالعوائد الحقيقية ترتفع وتنخفض."
+      },
+      "draw": [
+        { "at": "b", "type": "icon", "name": "coin", "x": 180, "y": 212, "size": 100, "color": "orange" },
+        { "at": "b", "delay": 0.4, "type": "text", "x": 180, "y": 316, "size": 36, "align": "center", "color": "blue", "text": { "en": "QR 1,000", "ar": "1,000 ريال" } },
+        { "at": "c", "type": "text", "x": 180, "y": 366, "size": 30, "align": "center", "color": "green", "text": { "en": "+7% a year", "ar": "+7% سنوياً" } },
+        { "at": "c", "delay": 1.6, "type": "text", "x": 940, "y": 74, "size": 18, "align": "right", "color": "grey", "text": { "en": "example numbers", "ar": "أرقام توضيحية" } }
+      ]
+    },
+    {
+      "say": {
+        "en": "After year one, you earn {d}seventy riyals. Now you have {e}one thousand and seventy.",
+        "ar": "بعد السنة الأولى تربح {d}سبعين ريالاً، فيصبح لديك {e}ألف وسبعون."
+      },
+      "draw": [
+        { "type": "row", "x": 620, "y": 215, "size": 32, "dir": "ltr", "tokens": [
+          { "text": { "en": "Year 1:", "ar": "السنة 1:" }, "color": "grey" },
+          { "at": "d", "text": "1,000 + 70 =" },
+          { "at": "e", "text": "1,070", "color": "green" }
+        ] }
+      ]
+    },
+    {
+      "say": {
+        "en": "In year two, you earn seven percent on the whole one thousand and seventy. That's {f}seventy-four ninety, not just seventy. You're earning {g}interest on your interest.",
+        "ar": "وفي السنة الثانية تربح سبعة بالمئة على الألف والسبعين كلها، أي {f}أربعة وسبعين ريالاً وتسعين درهماً، وليس سبعين فقط. أنت تربح {g}فائدة على فائدتك."
+      },
+      "draw": [
+        { "type": "row", "x": 620, "y": 290, "size": 32, "dir": "ltr", "tokens": [
+          { "text": { "en": "Year 2:", "ar": "السنة 2:" }, "color": "grey" },
+          { "at": "f", "id": "extra", "text": "1,070 + 74.90 =" },
+          { "text": "1,144.90", "color": "green" }
+        ] },
+        { "at": "g", "type": "stamp", "x": 620, "y": 378, "size": 32, "rot": -3, "color": "orange", "text": { "en": "interest on interest!", "ar": "فائدة على الفائدة!" } }
+      ]
+    },
+    {
+      "say": {
+        "en": "The textbook formula: {h}future value equals today's amount, times one plus the rate, to the power of the number of years.",
+        "ar": "والمعادلة في كتب التمويل: {h}القيمة المستقبلية تساوي المبلغ الحالي، مضروباً في واحد زائد النسبة، مرفوعاً لأُسّ عدد السنوات."
+      },
+      "draw": [
+        { "at": "h", "type": "text", "x": 500, "y": 488, "size": 44, "align": "center", "color": "ink", "text": { "en": "FV = PV × (1 + r)^n", "ar": "FV = PV × (1 + r)^n" } },
+        { "at": "h", "delay": 2.2, "type": "text", "x": 500, "y": 540, "size": 21, "align": "center", "color": "grey", "text": { "en": "FV future value · PV today's amount · r yearly rate · n years", "ar": "FV القيمة المستقبلية · PV المبلغ الحالي · r النسبة السنوية · n عدد السنوات" } }
+      ]
+    },
+
+    { "type": "board", "chapter": { "en": "Time does the heavy lifting", "ar": "الوقت يقوم بالعمل الشاق" }, "cite": "os-7-2" },
+    {
+      "say": {
+        "en": "Now watch what time does. After {i}ten years, your one thousand becomes about {j}one thousand nine hundred and sixty-seven.",
+        "ar": "والآن انظر ماذا يفعل الوقت. بعد {i}عشر سنوات يصبح الألف حوالي {j}ألفاً وتسعمئة وسبعة وستين."
+      },
+      "draw": [
+        { "type": "text", "x": 60, "y": 74, "size": 44, "text": { "en": "Time does the heavy lifting", "ar": "الوقت يقوم بالعمل الشاق" } },
+        { "type": "bars", "x": 120, "y": 150, "w": 620, "h": 330, "max": 8000, "items": [
+          { "label": { "en": "start", "ar": "البداية" }, "value": 1000, "show": "1,000", "color": "blue" },
+          { "at": "j", "label": { "en": "10 years", "ar": "10 سنوات" }, "value": 1967, "show": "1,967", "color": "green" },
+          { "at": "k", "label": { "en": "20 years", "ar": "20 سنة" }, "value": 3870, "show": "3,870", "color": "green" },
+          { "at": "l", "label": { "en": "30 years", "ar": "30 سنة" }, "value": 7612, "show": "7,612", "color": "green" }
+        ] }
+      ]
+    },
+    {
+      "say": {
+        "en": "After twenty years, about {k}three thousand eight hundred and seventy. After thirty years, about {l}seven thousand six hundred!",
+        "ar": "وبعد عشرين سنة حوالي {k}ثلاثة آلاف وثمانمئة وسبعين. وبعد ثلاثين سنة حوالي {l}سبعة آلاف وستمئة!"
+      },
+      "draw": []
+    },
+    {
+      "say": {
+        "en": "You put in one thousand, once. Time and compounding {m}did the rest.",
+        "ar": "أنت وضعت ألف ريال مرة واحدة فقط، والوقت والعائد المركّب {m}قاما بالباقي."
+      },
+      "draw": [
+        { "at": "m", "type": "arrow", "from": [835, 262], "to": [714, 204], "bend": -0.2, "color": "green" },
+        { "at": "m", "delay": 0.4, "type": "text", "x": 870, "y": 300, "size": 26, "w": 200, "align": "center", "color": "green", "text": { "en": "same QR 1,000, just more time", "ar": "نفس الألف ريال، لكن وقت أطول" } }
+      ]
+    },
+
+    { "type": "board", "chapter": { "en": "The rule of 72", "ar": "قاعدة 72" } },
+    {
+      "say": {
+        "en": "Here's a handy rule of thumb: the {n}rule of seventy-two. Divide seventy-two by the yearly rate, and you get {o}roughly how many years it takes to double.",
+        "ar": "وإليك قاعدة تقريبية مفيدة: {n}قاعدة اثنين وسبعين. اقسم اثنين وسبعين على النسبة السنوية، فتحصل {o}تقريباً على عدد السنوات اللازمة لمضاعفة المال."
+      },
+      "draw": [
+        { "at": "n", "type": "text", "x": 60, "y": 74, "size": 44, "text": { "en": "The rule of 72", "ar": "قاعدة 72" } },
+        { "at": "o", "type": "text", "x": 500, "y": 165, "size": 34, "align": "center", "color": "blue", "text": { "en": "72 ÷ yearly rate ≈ years to double", "ar": "72 ÷ النسبة السنوية ≈ سنوات المضاعفة" } }
+      ]
+    },
+    {
+      "say": {
+        "en": "At seven percent, seventy-two divided by seven is {p}about ten years, just like our chart.",
+        "ar": "عند سبعة بالمئة، اثنان وسبعون تقسيم سبعة {p}يساوي حوالي عشر سنوات، تماماً كما في الرسم."
+      },
+      "draw": [
+        { "type": "row", "x": 500, "y": 255, "size": 42, "dir": "ltr", "tokens": [
+          { "text": "72 ÷ 7 ≈" },
+          { "at": "p", "id": "ten", "text": { "en": "10 years", "ar": "10 سنوات" }, "color": "red" }
+        ] },
+        { "at": "p", "delay": 0.5, "type": "circle", "target": "ten", "color": "red" }
+      ]
+    },
+    {
+      "say": {
+        "en": "That's why {q}starting early matters so much. Ten extra years at seven percent {r}roughly doubles what you end up with.",
+        "ar": "ولهذا {q}البدء المبكر مهم جداً. عشر سنوات إضافية عند سبعة بالمئة {r}تضاعف تقريباً ما تنتهي به."
+      },
+      "draw": [
+        { "at": "q", "type": "icon", "name": "hourglass", "x": 280, "y": 405, "size": 110, "color": "blue" },
+        { "at": "q", "delay": 0.6, "type": "text", "x": 280, "y": 505, "size": 30, "align": "center", "color": "blue", "text": { "en": "start early", "ar": "ابدأ مبكراً" } },
+        { "at": "r", "type": "stamp", "x": 660, "y": 430, "size": 38, "rot": -4, "color": "green", "text": { "en": "+10 years ≈ ×2", "ar": "+10 سنوات ≈ ×2" } }
+      ]
+    },
+
+    {
+      "type": "checkin",
+      "say": {
+        "en": "Quick check! Using the rule of seventy-two, about how long does money take to double at six percent a year?",
+        "ar": "اختبار سريع! باستخدام قاعدة اثنين وسبعين، كم سنة تقريباً يحتاج المال ليتضاعف عند ستة بالمئة سنوياً؟"
+      },
+      "q": { "en": "Rule of 72: at 6% a year, about how long to double?", "ar": "قاعدة 72: عند 6% سنوياً، كم يحتاج المال تقريباً ليتضاعف؟" },
+      "options": [{ "en": "6 years", "ar": "6 سنوات" }, { "en": "12 years", "ar": "12 سنة" }, { "en": "36 years", "ar": "36 سنة" }],
+      "answer": 1,
+      "right": {
+        "en": "Yes! Seventy-two divided by six is twelve, so about twelve years.",
+        "ar": "صحيح! اثنان وسبعون تقسيم ستة يساوي اثني عشر، أي حوالي اثنتي عشرة سنة."
+      },
+      "wrong": {
+        "en": "Not quite. Seventy-two divided by six is twelve, so about twelve years.",
+        "ar": "ليس تماماً. اثنان وسبعون تقسيم ستة يساوي اثني عشر، أي حوالي اثنتي عشرة سنة."
+      }
+    },
+
+    { "type": "board", "chapter": { "en": "What you learned", "ar": "ماذا تعلّمت" } },
+    {
+      "say": {
+        "en": "Let's wrap up. {s}Compounding means earning returns on your past returns.",
+        "ar": "لنلخّص. {s}العائد المركّب يعني أن تربح عوائد على عوائدك السابقة."
+      },
+      "draw": [
+        { "type": "text", "x": 60, "y": 74, "size": 44, "text": { "en": "What you learned", "ar": "ماذا تعلّمت" } },
+        { "type": "text", "x": 60, "y": 578, "size": 18, "color": "grey", "text": { "en": "Educational only, not investment advice.", "ar": "لأغراض تعليمية فقط، وليست نصيحة استثمارية." } },
+        { "at": "s", "type": "card", "x": 60, "y": 112, "w": 420, "h": 172, "color": "blue", "term": { "en": "Compounding", "ar": "العائد المركّب" }, "def": { "en": "Returns on your past returns", "ar": "عوائد على عوائدك السابقة" } }
+      ]
+    },
+    {
+      "say": {
+        "en": "{t}Time is the engine. The longer you stay invested, the bigger the snowball.",
+        "ar": "{t}الوقت هو المحرّك. كلما طالت مدة استثمارك، كبرت كرة الثلج."
+      },
+      "draw": [
+        { "at": "t", "type": "card", "x": 520, "y": 112, "w": 420, "h": 172, "color": "green", "term": { "en": "Time", "ar": "الوقت" }, "def": { "en": "The longer, the bigger the snowball", "ar": "كلما طالت المدة كبرت كرة الثلج" } }
+      ]
+    },
+    {
+      "say": {
+        "en": "Use the {u}rule of seventy-two to estimate doubling time. And remember, {v}real returns aren't guaranteed. {w}Start early, and stay patient!",
+        "ar": "استخدم {u}قاعدة اثنين وسبعين لتقدير مدة المضاعفة. وتذكّر أن {v}العوائد الحقيقية ليست مضمونة. {w}ابدأ مبكراً، وتحلَّ بالصبر!"
+      },
+      "draw": [
+        { "at": "u", "type": "card", "x": 60, "y": 312, "w": 420, "h": 172, "color": "orange", "term": { "en": "Rule of 72", "ar": "قاعدة 72" }, "def": { "en": "72 ÷ rate ≈ years to double", "ar": "72 ÷ النسبة ≈ سنوات المضاعفة" } },
+        { "at": "v", "type": "card", "x": 520, "y": 312, "w": 420, "h": 172, "color": "purple", "term": { "en": "No guarantees", "ar": "لا ضمانات" }, "def": { "en": "Real returns go up and down", "ar": "العوائد الحقيقية ترتفع وتنخفض" } },
+        { "at": "w", "type": "stamp", "x": 760, "y": 540, "size": 38, "rot": -5, "color": "green", "text": { "en": "Start early!", "ar": "ابدأ مبكراً!" } }
+      ]
+    }
+  ]
+}

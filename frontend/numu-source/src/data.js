@@ -321,6 +321,7 @@ export const badges = [
   { id: 'risk-aware', name: 'Risk aware', description: 'Finish the Risk and return unit.', icon: 'shield' },
   { id: 'analyst', name: 'Analyst', description: 'Finish the Know the company unit.', icon: 'search' },
   { id: 'graduate', name: 'NUMU graduate', description: 'Finish every lesson.', icon: 'award' },
+  { id: 'escape-artist', name: 'Escape artist', description: 'Escape the Karak Shop Office before the clock runs out.', icon: 'unlock' },
 ];
 
 /** Fictional players. Points: learning XP plus challenge points. */

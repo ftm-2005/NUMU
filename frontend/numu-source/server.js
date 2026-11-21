@@ -23,7 +23,8 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.json': 'application/json',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg'
 };
 
 const server = http.createServer(async (req, res) => {
@@ -58,12 +59,31 @@ const server = http.createServer(async (req, res) => {
       throw new Error('Not a file');
     }
 
-    res.writeHead(200, {
+    const headers = {
       'Content-Type':
         mime[path.extname(file)] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
-      'X-Content-Type-Options': 'nosniff'
-    });
+      'X-Content-Type-Options': 'nosniff',
+      'Accept-Ranges': 'bytes'
+    };
+
+    // Byte ranges let the browser seek inside lecture audio.
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] || range[2])) {
+      const size = info.size;
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (start >= size || start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+      res.end(req.method === 'HEAD' ? undefined : (await readFile(file)).subarray(start, end + 1));
+      return;
+    }
+
+    res.writeHead(200, headers);
 
     if (req.method === 'HEAD') {
       res.end();

@@ -36,6 +36,7 @@ import {
 } from "./api.js";
 import { renderHomeMarket } from "./home-market.js";
 import { renderTutor, attachTutor, leaveTutor, setTutorTopic } from "./tutor.js";
+import { renderEscape, attachEscape, leaveEscape } from "./escape.js";
 import { renderGamifiedHome } from "./home-dashboard.js";
 
 import { renderPortfolio } from "./portfolio.js";
@@ -49,6 +50,7 @@ const routes = [
   'home',
   'learn',
   'tutor',
+  'escape',
   'markets',
   'portfolio',
   'compete',
@@ -61,6 +63,7 @@ const nav = [
   ['home', 'Home', 'home'],
   ['learn', 'Learn', 'book'],
   ['tutor', 'Tutor', 'video'],
+  ['escape', 'Escape room', 'unlock'],
   ['markets', 'Markets', 'chart'],
   ['portfolio', 'Portfolio', 'wallet'],
   ['compete', 'Compete', 'target'],
@@ -339,6 +342,7 @@ function render() {
     : r === 'shop' ? renderShop(state, p.season, engagement.name)
     : r === 'learn' ? renderLearn(state, p)
     : r === 'tutor' ? renderTutor()
+    : r === 'escape' ? renderEscape()
     : r === 'markets' ? renderQseMarket(marketStocks, ui, marketLoading, marketError, stocks)
     : r === 'portfolio' ? renderPortfolio(wallet, walletError, pinnedAgents)
     : r === 'compete' ? (liveAccounts ? renderLiveCompeteView(p) : renderCompete(state, p, ui))
@@ -352,7 +356,7 @@ function render() {
           pinnedAgentsError
         )
     : renderLeaderboard(state, p, ui, you(p));
-  const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
+  const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${mobile && id === 'escape' ? 'Escape' : label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
   root.innerHTML = `<div class="shell">
     <aside class="sidebar"><a class="brand" href="#home" aria-label="NUMU home">${logo()}
       </a>
@@ -367,6 +371,27 @@ function render() {
       <footer class="foot">NUMU is a learning demo. Sample prices, fictional players, no real trading.</footer></div>
     <nav class="bottom-nav" aria-label="Main">${links(true)}</nav></div>`;
   if (r === 'tutor') attachTutor(document.getElementById('tutor-slot'));
+  if (r === 'escape') attachEscape(document.getElementById('escape-slot'), { onWin: escapeWon });
+}
+
+/** Escape room finished: points (only when beaten on the clock), best time, badge. */
+function escapeWon({ room, points, seconds, hints, practice }) {
+  state.escapes = state.escapes && typeof state.escapes === 'object' ? state.escapes : {};
+  const prev = state.escapes[room];
+  let got = 0;
+  if (!practice) {
+    const first = !prev || prev.practice;
+    got = first ? points : Math.round(points / 4);
+    award('escape', first ? 'Escaped the Karak Shop Office' : 'Escaped the Karak Shop Office again', got);
+    state.escapes[room] = { best: Math.min(prev?.best ?? Infinity, seconds), hints, practice: false, at: new Date().toISOString() };
+  } else if (!prev) {
+    state.escapes[room] = { best: null, hints, practice: true, at: new Date().toISOString() };
+  }
+  markActive();
+  persist();
+  render();
+  toast(practice ? 'Escaped in practice mode.' : `You escaped! +${got} points.`);
+  return got;
 }
 
 /* ---------- Modals ---------- */
@@ -1133,6 +1158,7 @@ document.addEventListener('keydown', e => {
 window.addEventListener('hashchange', () => {
   if (overlay.innerHTML) closeModal();
   if (route() !== 'tutor') leaveTutor();
+  if (route() !== 'escape') leaveEscape();
 
   render();
 

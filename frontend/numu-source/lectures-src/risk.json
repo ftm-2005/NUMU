@@ -1,0 +1,550 @@
+{
+  "id": "risk",
+  "lessonId": "risk",
+  "lessonIds": [
+    "risk",
+    "diversify"
+  ],
+  "order": 2,
+  "university": [
+    "yale-252-l4",
+    "mit-15401-risk"
+  ],
+  "sources": [
+    "os-15-1",
+    "os-15-2"
+  ],
+  "title": {
+    "en": "Risk you can explain: swings and spreading out",
+    "ar": "مخاطر تستطيع شرحها: التقلّب والتنويع"
+  },
+  "summary": {
+    "en": "Two investments, one rollercoaster, and the simplest way to calm it down.",
+    "ar": "استثماران، وقطار ملاهٍ، وأبسط طريقة لتهدئته."
+  },
+  "segments": [
+    {
+      "type": "board",
+      "chapter": {
+        "en": "What risk really means",
+        "ar": "ماذا تعني المخاطرة؟"
+      },
+      "cite": "os-15-1"
+    },
+    {
+      "say": {
+        "en": "When investors say {a}risk, they don't just mean danger. They mean {b}how much the returns swing up and down.",
+        "ar": "عندما يقول المستثمرون {a}مخاطرة، فهم لا يقصدون الخطر فقط، بل يقصدون {b}مقدار تأرجح العوائد صعوداً وهبوطاً."
+      },
+      "draw": [
+        {
+          "id": "t1",
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "What does risk mean?",
+            "ar": "ماذا تعني المخاطرة؟"
+          }
+        },
+        {
+          "at": "a",
+          "type": "underline",
+          "target": "t1",
+          "color": "red"
+        },
+        {
+          "at": "b",
+          "type": "text",
+          "x": 60,
+          "y": 130,
+          "size": 27,
+          "color": "blue",
+          "text": {
+            "en": "risk = how much returns swing",
+            "ar": "المخاطرة = مقدار تأرجح العوائد"
+          }
+        },
+        {
+          "type": "text",
+          "x": 940,
+          "y": 130,
+          "size": 18,
+          "align": "right",
+          "color": "grey",
+          "text": {
+            "en": "example numbers",
+            "ar": "أرقام توضيحية"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Meet two investments. Investment A grows a {c}steady four percent every year. Investment B is a {d}rollercoaster.",
+        "ar": "تعرّف على استثمارين: الاستثمار ألف ينمو {c}بثبات أربعة بالمئة كل سنة، أما الاستثمار باء {d}فمثل قطار الملاهي."
+      },
+      "draw": [
+        {
+          "type": "plot",
+          "x": 120,
+          "y": 190,
+          "w": 640,
+          "h": 250,
+          "min": -25,
+          "max": 40,
+          "baseline": 0,
+          "baseLabel": "0%",
+          "series": [
+            {
+              "at": "c",
+              "values": [
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "color": "green",
+              "label": {
+                "en": "A: steady",
+                "ar": "أ: ثابت"
+              }
+            },
+            {
+              "at": "d",
+              "values": [
+                30,
+                -20,
+                25,
+                -10,
+                35,
+                -15
+              ],
+              "color": "red",
+              "label": {
+                "en": "B: rollercoaster",
+                "ar": "ب: متقلّب"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Some years B jumps {e}thirty percent. Other years it drops {f}twenty. On average B earned more than A, but the ride was {g}much bumpier.",
+        "ar": "في بعض السنوات يقفز الاستثمار باء {e}ثلاثين بالمئة، وفي سنوات أخرى يهبط {f}عشرين بالمئة. في المتوسط ربح الاستثمار باء أكثر من الاستثمار ألف، لكن الرحلة كانت {g}أكثر اضطراباً بكثير."
+      },
+      "draw": [
+        {
+          "at": "e",
+          "type": "text",
+          "x": 150,
+          "y": 214,
+          "size": 28,
+          "color": "red",
+          "text": {
+            "en": "+30%",
+            "ar": "+30%"
+          }
+        },
+        {
+          "at": "f",
+          "type": "text",
+          "x": 248,
+          "y": 478,
+          "size": 28,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "−20%",
+            "ar": "−20%"
+          }
+        },
+        {
+          "at": "g",
+          "type": "text",
+          "x": 560,
+          "y": 478,
+          "size": 24,
+          "align": "center",
+          "text": {
+            "en": "B averaged 7.5% a year, A 4%",
+            "ar": "متوسط ب 7.5% سنوياً، وأ 4%"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "That's the trade-off finance textbooks describe: {h}higher possible returns usually come with {i}bigger swings.",
+        "ar": "هذه هي المعادلة التي تصفها كتب التمويل: {h}العوائد الأعلى المحتملة تأتي عادةً {i}مع تقلبات أكبر."
+      },
+      "draw": [
+        {
+          "at": "h",
+          "type": "stamp",
+          "x": 500,
+          "y": 548,
+          "size": 32,
+          "rot": -2,
+          "color": "orange",
+          "text": {
+            "en": "higher return ⇄ bigger swings",
+            "ar": "عائد أعلى ⇄ تقلبات أكبر"
+          }
+        }
+      ]
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "Spreading out",
+        "ar": "التنويع"
+      },
+      "cite": "os-15-2"
+    },
+    {
+      "say": {
+        "en": "Now here's a free trick to calm the rollercoaster: {j}diversification.",
+        "ar": "والآن إليك حيلة مجانية لتهدئة قطار الملاهي: {j}التنويع."
+      },
+      "draw": [
+        {
+          "id": "t2",
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "Diversification",
+            "ar": "التنويع"
+          }
+        },
+        {
+          "at": "j",
+          "type": "underline",
+          "target": "t2",
+          "color": "green"
+        },
+        {
+          "type": "text",
+          "x": 940,
+          "y": 74,
+          "size": 18,
+          "align": "right",
+          "color": "grey",
+          "text": {
+            "en": "example numbers",
+            "ar": "أرقام توضيحية"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "If you own just {k}one company, a single piece of bad news, like a problem at its factory, can {l}sink your whole investment.",
+        "ar": "إذا كنت تملك {k}شركة واحدة فقط، فقد يكفي خبر سيئ واحد، مثل مشكلة في مصنعها، {l}لإغراق استثمارك كله."
+      },
+      "draw": [
+        {
+          "at": "k",
+          "type": "text",
+          "x": 270,
+          "y": 150,
+          "size": 30,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "1 company",
+            "ar": "شركة واحدة"
+          }
+        },
+        {
+          "type": "plot",
+          "x": 90,
+          "y": 175,
+          "w": 360,
+          "h": 220,
+          "min": 70,
+          "max": 130,
+          "series": [
+            {
+              "at": "k",
+              "values": [
+                100,
+                112,
+                104,
+                118,
+                80,
+                84
+              ],
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "at": "l",
+          "type": "text",
+          "x": 378,
+          "y": 440,
+          "size": 24,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "bad news!",
+            "ar": "خبر سيئ!"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "But own {m}many companies, across different sectors, and one company's bad day is cushioned by the others.",
+        "ar": "لكن إذا امتلكت {m}شركات كثيرة، في قطاعات مختلفة، فإن اليوم السيئ لشركة واحدة تخففه الشركات الأخرى."
+      },
+      "draw": [
+        {
+          "at": "m",
+          "type": "text",
+          "x": 730,
+          "y": 150,
+          "size": 30,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "many companies",
+            "ar": "شركات كثيرة"
+          }
+        },
+        {
+          "type": "plot",
+          "x": 550,
+          "y": 175,
+          "w": 360,
+          "h": 220,
+          "min": 70,
+          "max": 130,
+          "series": [
+            {
+              "at": "m",
+              "values": [
+                100,
+                104,
+                103,
+                108,
+                104,
+                107
+              ],
+              "color": "green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Spreading out reduces the risk that belongs to {n}one company. It can't remove {o}market-wide risk, when almost everything falls together.",
+        "ar": "التنويع يقلّل المخاطر الخاصة {n}بشركة واحدة، لكنه لا يزيل {o}مخاطر السوق كله، عندما يهبط كل شيء تقريباً معاً."
+      },
+      "draw": [
+        {
+          "at": "n",
+          "type": "text",
+          "x": 500,
+          "y": 488,
+          "size": 30,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "one company's risk ↓ reduced",
+            "ar": "مخاطر الشركة الواحدة ↓ تقلّ"
+          }
+        },
+        {
+          "at": "o",
+          "type": "text",
+          "x": 500,
+          "y": 540,
+          "size": 30,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "whole-market risk stays",
+            "ar": "مخاطر السوق كله تبقى"
+          }
+        }
+      ]
+    },
+    {
+      "type": "checkin",
+      "say": {
+        "en": "Quick check! Which kind of risk can diversification reduce?",
+        "ar": "اختبار سريع! أي نوع من المخاطر يستطيع التنويع أن يقلّله؟"
+      },
+      "q": {
+        "en": "Which risk can diversification reduce?",
+        "ar": "أي مخاطرة يستطيع التنويع أن يقلّلها؟"
+      },
+      "options": [
+        {
+          "en": "One company's risk",
+          "ar": "مخاطر شركة واحدة"
+        },
+        {
+          "en": "The whole market's risk",
+          "ar": "مخاطر السوق كله"
+        },
+        {
+          "en": "All risk",
+          "ar": "كل المخاطر"
+        }
+      ],
+      "answer": 0,
+      "right": {
+        "en": "Right! Spreading out cushions one company's bad news, but the whole market can still fall.",
+        "ar": "صحيح! التنويع يخفف أثر الأخبار السيئة لشركة واحدة، لكن السوق كله قد يهبط رغم ذلك."
+      },
+      "wrong": {
+        "en": "Not quite. Diversification cushions one company's bad news. When the whole market falls, it can't stop that.",
+        "ar": "ليس تماماً. التنويع يخفف أثر الأخبار السيئة لشركة واحدة، لكنه لا يمنع هبوط السوق كله."
+      }
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "What you learned",
+        "ar": "ماذا تعلّمت"
+      }
+    },
+    {
+      "say": {
+        "en": "Let's wrap up. {p}Risk means how much returns swing.",
+        "ar": "لنلخّص. {p}المخاطرة تعني مقدار تأرجح العوائد."
+      },
+      "draw": [
+        {
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "What you learned",
+            "ar": "ماذا تعلّمت"
+          }
+        },
+        {
+          "type": "text",
+          "x": 60,
+          "y": 578,
+          "size": 18,
+          "color": "grey",
+          "text": {
+            "en": "Educational only, not investment advice.",
+            "ar": "لأغراض تعليمية فقط، وليست نصيحة استثمارية."
+          }
+        },
+        {
+          "at": "p",
+          "type": "card",
+          "x": 60,
+          "y": 112,
+          "w": 420,
+          "h": 172,
+          "color": "blue",
+          "term": {
+            "en": "Risk",
+            "ar": "المخاطرة"
+          },
+          "def": {
+            "en": "How much returns swing up and down",
+            "ar": "مقدار تأرجح العوائد صعوداً وهبوطاً"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "{q}Higher possible returns usually mean bigger swings.",
+        "ar": "{q}العوائد الأعلى المحتملة تعني عادةً تقلبات أكبر."
+      },
+      "draw": [
+        {
+          "at": "q",
+          "type": "card",
+          "x": 520,
+          "y": 112,
+          "w": 420,
+          "h": 172,
+          "color": "orange",
+          "term": {
+            "en": "The trade-off",
+            "ar": "المعادلة"
+          },
+          "def": {
+            "en": "More possible return, more swing",
+            "ar": "عائد محتمل أكبر، تقلّب أكبر"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "{r}Spreading across companies and sectors cushions one company's bad news, {s}but not a fall of the whole market. Now you can {t}explain risk!",
+        "ar": "{r}التوزيع على شركات وقطاعات مختلفة يخفف أثر أخبار شركة واحدة، {s}لكن ليس هبوط السوق كله. الآن تستطيع {t}شرح المخاطرة!"
+      },
+      "draw": [
+        {
+          "at": "r",
+          "type": "card",
+          "x": 60,
+          "y": 312,
+          "w": 420,
+          "h": 172,
+          "color": "green",
+          "term": {
+            "en": "Diversify",
+            "ar": "نوّع"
+          },
+          "def": {
+            "en": "Spread across companies and sectors",
+            "ar": "وزّع على شركات وقطاعات مختلفة"
+          }
+        },
+        {
+          "at": "s",
+          "type": "card",
+          "x": 520,
+          "y": 312,
+          "w": 420,
+          "h": 172,
+          "color": "purple",
+          "term": {
+            "en": "Market risk",
+            "ar": "مخاطر السوق"
+          },
+          "def": {
+            "en": "Spreading out can't remove it",
+            "ar": "التنويع لا يزيلها"
+          }
+        },
+        {
+          "at": "t",
+          "type": "stamp",
+          "x": 760,
+          "y": 540,
+          "size": 36,
+          "rot": -5,
+          "color": "green",
+          "text": {
+            "en": "You can explain risk!",
+            "ar": "تستطيع شرح المخاطرة!"
+          }
+        }
+      ]
+    }
+  ]
+}

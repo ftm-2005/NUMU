@@ -1,0 +1,58 @@
+{
+  "_note": "Every link here was opened and checked on 21 Nov 2026. Lectures cite these by id. Scripts are written in NUMU's own words; nothing is copied from the sources.",
+  "university": {
+    "yale-252-l4": {
+      "title": "Portfolio Diversification and Supporting Financial Institutions (CAPM Model)",
+      "course": "ECON 252: Financial Markets (2008), Lecture 4", "school": "Yale University", "who": "Prof. Robert Shiller",
+      "via": "Open Yale Courses", "url": "https://oyc.yale.edu/economics/econ-252-08/lecture-4", "license": "CC BY-NC-SA 3.0", "kind": "video",
+      "note": { "en": "Nobel laureate Robert Shiller on why diversification is the most basic tool of risk management.", "ar": "الحائز على جائزة نوبل روبرت شيلر يشرح لماذا يُعدّ التنويع أهم أدوات إدارة المخاطر." }
+    },
+    "yale-252-l11": {
+      "title": "Stocks",
+      "course": "ECON 252: Financial Markets (2008), Lecture 11", "school": "Yale University", "who": "Prof. Robert Shiller",
+      "via": "Open Yale Courses", "url": "https://oyc.yale.edu/economics/econ-252-08/lecture-11", "license": "CC BY-NC-SA 3.0", "kind": "video",
+      "note": { "en": "A full university lecture on what stocks are and how companies and shareholders relate.", "ar": "محاضرة جامعية كاملة عن الأسهم والعلاقة بين الشركات والمساهمين." }
+    },
+    "mit-15401-equities": {
+      "title": "Equities",
+      "course": "15.401 Finance Theory I (Fall 2008)", "school": "MIT", "who": "Prof. Andrew Lo",
+      "via": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/equities/", "license": "CC BY-NC-SA 4.0", "kind": "video",
+      "note": { "en": "The video values stocks with the dividend discount model; the lecture slides work through earnings-per-share and P/E examples.", "ar": "يقيّم الفيديو الأسهم بنموذج خصم التوزيعات، وتتضمن شرائح المحاضرة أمثلة على ربحية السهم ومكرر الربحية." }
+    },
+    "mit-15401-pv": {
+      "title": "Present Value Relations",
+      "course": "15.401 Finance Theory I (Fall 2008)", "school": "MIT", "who": "Prof. Andrew Lo",
+      "via": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/present-value-relations/", "license": "CC BY-NC-SA 4.0", "kind": "video",
+      "note": { "en": "How money grows and shrinks over time, including the conventions for compounding.", "ar": "كيف تنمو قيمة المال عبر الزمن، بما في ذلك قواعد حساب العائد المركّب." }
+    },
+    "mit-15401-risk": {
+      "title": "Risk and Return",
+      "course": "15.401 Finance Theory I (Fall 2008)", "school": "MIT", "who": "Prof. Andrew Lo",
+      "via": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/risk-and-return/", "license": "CC BY-NC-SA 4.0", "kind": "video",
+      "note": { "en": "How stock returns behave and how risk is measured.", "ar": "كيف تتصرف عوائد الأسهم وكيف تُقاس المخاطر." }
+    }
+  },
+  "sources": {
+    "os-2-1": { "title": "2.1 Business Structures", "work": "Principles of Finance 2e", "author": "Julie Dahlquist & Rainford Knight", "publisher": "OpenStax, Rice University",
+      "url": "https://openstax.org/books/principles-finance-2e/pages/2-1-business-structures", "license": "CC BY-NC-SA 4.0",
+      "short": { "en": "OpenStax, Principles of Finance 2e, §2.1", "ar": "OpenStax، مبادئ التمويل، القسم 2.1" } },
+    "os-6-5": { "title": "6.5 Market Value Ratios", "work": "Principles of Finance 2e", "author": "Julie Dahlquist & Rainford Knight", "publisher": "OpenStax, Rice University",
+      "url": "https://openstax.org/books/principles-finance-2e/pages/6-5-market-value-ratios", "license": "CC BY-NC-SA 4.0",
+      "short": { "en": "OpenStax, Principles of Finance 2e, §6.5", "ar": "OpenStax، مبادئ التمويل، القسم 6.5" } },
+    "os-11-1": { "title": "11.1 Multiple Approaches to Stock Valuation", "work": "Principles of Finance 2e", "author": "Julie Dahlquist & Rainford Knight", "publisher": "OpenStax, Rice University",
+      "url": "https://openstax.org/books/principles-finance-2e/pages/11-1-multiple-approaches-to-stock-valuation", "license": "CC BY-NC-SA 4.0",
+      "short": { "en": "OpenStax, Principles of Finance 2e, §11.1", "ar": "OpenStax، مبادئ التمويل، القسم 11.1" } },
+    "os-7-2": { "title": "7.2 Time Value of Money (TVM) Basics", "work": "Principles of Finance 2e", "author": "Julie Dahlquist & Rainford Knight", "publisher": "OpenStax, Rice University",
+      "url": "https://openstax.org/books/principles-finance-2e/pages/7-2-time-value-of-money-tvm-basics", "license": "CC BY-NC-SA 4.0",
+      "short": { "en": "OpenStax, Principles of Finance 2e, §7.2", "ar": "OpenStax، مبادئ التمويل، القسم 7.2" } },
+    "os-15-1": { "title": "15.1 Risk and Return to an Individual Asset", "work": "Principles of Finance 2e", "author": "Julie Dahlquist & Rainford Knight", "publisher": "OpenStax, Rice University",
+      "url": "https://openstax.org/books/principles-finance-2e/pages/15-1-risk-and-return-to-an-individual-asset", "license": "CC BY-NC-SA 4.0",
+      "short": { "en": "OpenStax, Principles of Finance 2e, §15.1", "ar": "OpenStax، مبادئ التمويل، القسم 15.1" } },
+    "os-15-2": { "title": "15.2 Risk and Return to Multiple Assets", "work": "Principles of Finance 2e", "author": "Julie Dahlquist & Rainford Knight", "publisher": "OpenStax, Rice University",
+      "url": "https://openstax.org/books/principles-finance-2e/pages/15-2-risk-and-return-to-multiple-assets", "license": "CC BY-NC-SA 4.0",
+      "short": { "en": "OpenStax, Principles of Finance 2e, §15.2", "ar": "OpenStax، مبادئ التمويل، القسم 15.2" } },
+    "qse": { "title": "Qatar Stock Exchange", "work": "qe.com.qa", "author": "Qatar Stock Exchange", "publisher": "Qatar Stock Exchange",
+      "url": "https://www.qe.com.qa/", "license": "Cited for reference",
+      "short": { "en": "Qatar Stock Exchange (qe.com.qa)", "ar": "بورصة قطر (qe.com.qa)" } }
+  }
+}

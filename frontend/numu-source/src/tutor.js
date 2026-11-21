@@ -3,6 +3,7 @@ import { esc } from './views.js';
 import { lessons } from './data.js';
 import { getAvatarStatus, startLiveLesson, askChartTutor } from './api.js';
 import { createChartStage } from './tutor-chart.js';
+import { createLectures } from './lectures.js';
 
 /**
  * Live lesson with Claire (LiveAvatar by HeyGen, voiced by ElevenLabs).
@@ -49,6 +50,11 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 
 let node = null;
 let chart = null;
+let lectures = null;
+const HEAD = {
+  lecture: ['Lectures with Claire', 'Short lessons Claire teaches on a whiteboard, drawing every idea as she explains it, in English or Arabic.'],
+  ask: ['Live lesson with Claire', 'Ask about any Qatari company and Claire walks you through its real chart, out loud, in English or Arabic.'],
+};
 const st = {
   lang: 'en', topic: '', status: 'idle', error: '', info: null, infoLoading: false,
   session: null, sdk: null, endsAt: 0, clock: null, run: 0, ticker: null, tickerName: '', history: [],
@@ -68,10 +74,12 @@ export function attachTutor(slot) {
   slot.replaceWith(node);
   chart.resize();
   loadInfo();
+  if (node.dataset.mode === 'lecture') lectures.show();
 }
 
 /** Leaving the page ends a live session, so credits are not wasted. */
 export function leaveTutor() {
+  lectures?.pause();
   stopRun();
   if (st.session || st.status === 'connecting') endLive('idle');
   stopListening();
@@ -80,17 +88,33 @@ export function leaveTutor() {
 /** Open the tutor on a lesson (from the Learn page). */
 export function setTutorTopic(id) {
   st.topic = id || '';
-  if (node) node.querySelector('.tt-topic').value = st.topic;
+  if (!node) build();
+  node.querySelector('.tt-topic').value = st.topic;
+  // A lesson with a whiteboard lecture opens on the lecture; the others go to the live chart lesson.
+  lectures.openLesson(st.topic).then(found => setMode(found ? 'lecture' : 'ask'));
+}
+
+function setMode(mode) {
+  node.dataset.mode = mode;
+  node.querySelectorAll('[data-tt-mode]').forEach(b => { const on = b.dataset.ttMode === mode; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+  node.querySelector('.tt-head-title').textContent = HEAD[mode][0];
+  node.querySelector('.tt-head-lede').textContent = HEAD[mode][1];
+  if (mode === 'lecture') { stopRun(); lectures.show(); } else { lectures.pause(); chart.resize(); }
 }
 
 function build() {
   node = document.createElement('div');
   node.id = 'tutor-root';
   node.className = 'tt';
+  node.dataset.mode = 'lecture';
   node.innerHTML = `
-  <header class="page-head"><div><h1>Live lesson with Claire</h1>
-    <p class="lede">Ask about any Qatari company and Claire walks you through its real chart, out loud, in English or Arabic.</p></div>
-    <div class="page-actions"><span class="tag">${icon('video', 15)} Live video tutor</span></div></header>
+  <header class="page-head"><div><h1 class="tt-head-title">${HEAD.lecture[0]}</h1>
+    <p class="lede tt-head-lede">${HEAD.lecture[1]}</p></div>
+    <div class="page-actions"><div class="tt-modes" role="group" aria-label="Tutor mode">
+      <button type="button" class="is-on" data-tt-mode="lecture" aria-pressed="true">${icon('book', 15)} Lectures</button>
+      <button type="button" data-tt-mode="ask" aria-pressed="false">${icon('video', 15)} Ask about a stock</button>
+    </div></div></header>
+  <div class="tt-lectures"></div>
   <div class="tt-grid">
     <section class="tt-left" aria-label="Claire, the video tutor">
       <div class="tt-video" data-status="idle">
@@ -126,11 +150,14 @@ function build() {
   </div>`;
 
   chart = createChartStage(node.querySelector('.tt-stage'), { lang: st.lang });
+  lectures = createLectures(node.querySelector('.tt-lectures'));
   const $ = s => node.querySelector(s);
   st.recognizerOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
   $('.tt-mic').hidden = !st.recognizerOk;
 
   node.addEventListener('click', e => {
+    const mode = e.target.closest('[data-tt-mode]');
+    if (mode) return setMode(mode.dataset.ttMode);
     const lang = e.target.closest('[data-tt-lang]');
     if (lang && !lang.disabled) return setLang(lang.dataset.ttLang);
     if (e.target.closest('.tt-start')) return st.session ? endLive('idle') : startLive();

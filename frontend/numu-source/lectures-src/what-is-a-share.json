@@ -1,0 +1,671 @@
+{
+  "id": "what-is-a-share",
+  "lessonId": "what-is-a-share",
+  "order": 1,
+  "university": [
+    "yale-252-l11"
+  ],
+  "sources": [
+    "os-2-1",
+    "qse"
+  ],
+  "title": {
+    "en": "What you own when you buy a share",
+    "ar": "ماذا تملك عندما تشتري سهماً؟"
+  },
+  "summary": {
+    "en": "A karak chain, a thousand slices, and what each slice gets you.",
+    "ar": "سلسلة محلات كرك، وألف حصة، وما تمنحك إياه كل حصة."
+  },
+  "segments": [
+    {
+      "type": "board",
+      "chapter": {
+        "en": "A slice of the business",
+        "ar": "حصة من الشركة"
+      },
+      "cite": "os-2-1"
+    },
+    {
+      "say": {
+        "en": "Hi again! Today's question sounds simple: when you buy a share, {a}what do you actually own?",
+        "ar": "أهلاً من جديد! سؤال اليوم يبدو بسيطاً: عندما تشتري سهماً، {a}ماذا تملك فعلاً؟"
+      },
+      "draw": [
+        {
+          "id": "t1",
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 46,
+          "text": {
+            "en": "What do you own?",
+            "ar": "ماذا تملك فعلاً؟"
+          }
+        },
+        {
+          "at": "a",
+          "type": "underline",
+          "target": "t1",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Imagine a karak chain with shops all over Doha. The owners {b}split the company into one thousand equal pieces.",
+        "ar": "تخيّل سلسلة محلات كرك منتشرة في الدوحة. قسّم أصحابها الشركة {b}إلى ألف حصة متساوية."
+      },
+      "draw": [
+        {
+          "type": "icon",
+          "name": "shop",
+          "x": 220,
+          "y": 222,
+          "size": 130,
+          "color": "ink"
+        },
+        {
+          "delay": 0.8,
+          "type": "text",
+          "x": 220,
+          "y": 322,
+          "size": 30,
+          "align": "center",
+          "text": {
+            "en": "Karak Co.",
+            "ar": "شركة الكرك"
+          }
+        },
+        {
+          "at": "b",
+          "type": "arrow",
+          "from": [
+            310,
+            222
+          ],
+          "to": [
+            430,
+            222
+          ],
+          "bend": 0.15
+        },
+        {
+          "at": "b",
+          "delay": 0.4,
+          "type": "icon",
+          "name": "pie",
+          "x": 540,
+          "y": 222,
+          "size": 150,
+          "color": "blue"
+        },
+        {
+          "at": "b",
+          "delay": 1.2,
+          "type": "text",
+          "x": 540,
+          "y": 338,
+          "size": 28,
+          "align": "center",
+          "color": "blue",
+          "text": {
+            "en": "1,000 equal shares",
+            "ar": "1,000 حصة متساوية"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Each piece is a share. Buy {c}fifty of them, and you own {d}five percent of the whole business.",
+        "ar": "كل حصة هي سهم. اشترِ {c}خمسين منها، وستملك {d}خمسة بالمئة من الشركة كلها."
+      },
+      "draw": [
+        {
+          "at": "c",
+          "type": "arrow",
+          "from": [
+            780,
+            250
+          ],
+          "to": [
+            640,
+            222
+          ],
+          "bend": -0.2,
+          "color": "green"
+        },
+        {
+          "at": "c",
+          "delay": 0.3,
+          "type": "text",
+          "x": 850,
+          "y": 262,
+          "size": 30,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "your slice",
+            "ar": "حصتك"
+          }
+        },
+        {
+          "type": "row",
+          "x": 500,
+          "y": 450,
+          "size": 42,
+          "dir": "ltr",
+          "tokens": [
+            {
+              "at": "c",
+              "text": {
+                "en": "50 ÷ 1,000",
+                "ar": "50 ÷ 1,000"
+              }
+            },
+            {
+              "at": "d",
+              "id": "own",
+              "text": "= 5%",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "at": "d",
+          "delay": 0.35,
+          "type": "circle",
+          "target": "own",
+          "color": "red"
+        },
+        {
+          "at": "d",
+          "delay": 0.9,
+          "type": "text",
+          "x": 500,
+          "y": 520,
+          "size": 25,
+          "align": "center",
+          "text": {
+            "en": "you own 5% of the whole company",
+            "ar": "أنت تملك 5% من الشركة كلها"
+          }
+        }
+      ]
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "What your slice gets you",
+        "ar": "ماذا تمنحك حصتك؟"
+      },
+      "cite": "os-2-1"
+    },
+    {
+      "say": {
+        "en": "So what does your slice get you? {e}Three things.",
+        "ar": "إذن، ماذا تمنحك حصتك؟ {e}ثلاثة أشياء."
+      },
+      "draw": [
+        {
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "What your slice gets you",
+            "ar": "ماذا تمنحك حصتك؟"
+          }
+        },
+        {
+          "at": "e",
+          "type": "line",
+          "from": [
+            340,
+            150
+          ],
+          "to": [
+            340,
+            470
+          ],
+          "color": "grey"
+        },
+        {
+          "at": "e",
+          "delay": 0.3,
+          "type": "line",
+          "from": [
+            660,
+            150
+          ],
+          "to": [
+            660,
+            470
+          ],
+          "color": "grey"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "First, a share of the {f}profits. When the company does well, it may pay part of its profit to its owners. That's called a {g}dividend.",
+        "ar": "أولاً، نصيب من {f}الأرباح. عندما تنجح الشركة، قد توزّع جزءاً من أرباحها على مالكيها، وهذا ما يسمى {g}توزيعات الأرباح."
+      },
+      "draw": [
+        {
+          "at": "f",
+          "type": "icon",
+          "name": "coin",
+          "x": 180,
+          "y": 215,
+          "size": 100,
+          "color": "orange"
+        },
+        {
+          "at": "f",
+          "delay": 0.6,
+          "type": "text",
+          "x": 180,
+          "y": 318,
+          "size": 34,
+          "align": "center",
+          "color": "orange",
+          "text": {
+            "en": "1. profits",
+            "ar": "1. الأرباح"
+          }
+        },
+        {
+          "at": "g",
+          "type": "text",
+          "x": 180,
+          "y": 372,
+          "size": 23,
+          "w": 260,
+          "align": "center",
+          "text": {
+            "en": "the part paid out to owners is a dividend",
+            "ar": "الجزء المدفوع للمالكين يسمى توزيعات أرباح"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Second, a {h}voice. Shareholders can {i}vote at the company's general meeting, for example on who sits on the board.",
+        "ar": "ثانياً، {h}صوت. يمكن للمساهمين {i}التصويت في الجمعية العامة للشركة، مثلاً على اختيار أعضاء مجلس الإدارة."
+      },
+      "draw": [
+        {
+          "at": "h",
+          "type": "icon",
+          "name": "vote",
+          "x": 500,
+          "y": 215,
+          "size": 100,
+          "color": "blue"
+        },
+        {
+          "at": "h",
+          "delay": 0.6,
+          "type": "text",
+          "x": 500,
+          "y": 318,
+          "size": 34,
+          "align": "center",
+          "color": "blue",
+          "text": {
+            "en": "2. a voice",
+            "ar": "2. صوت"
+          }
+        },
+        {
+          "at": "i",
+          "type": "text",
+          "x": 500,
+          "y": 372,
+          "size": 23,
+          "w": 260,
+          "align": "center",
+          "text": {
+            "en": "vote at the general meeting",
+            "ar": "التصويت في الجمعية العامة"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Third, {j}protection. Your risk is limited to what you paid. If the company fails, you can lose your money, but {k}not more than that.",
+        "ar": "ثالثاً، {j}حماية. خطرك محدود بما دفعته. إذا فشلت الشركة قد تخسر أموالك، لكن {k}ليس أكثر من ذلك."
+      },
+      "draw": [
+        {
+          "at": "j",
+          "type": "icon",
+          "name": "shield",
+          "x": 820,
+          "y": 215,
+          "size": 100,
+          "color": "green"
+        },
+        {
+          "at": "j",
+          "delay": 0.6,
+          "type": "text",
+          "x": 820,
+          "y": 318,
+          "size": 34,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "3. limited risk",
+            "ar": "3. خطر محدود"
+          }
+        },
+        {
+          "at": "k",
+          "type": "text",
+          "x": 820,
+          "y": 372,
+          "size": 23,
+          "w": 260,
+          "align": "center",
+          "text": {
+            "en": "you can't lose more than you paid",
+            "ar": "لا تخسر أكثر مما دفعت"
+          }
+        }
+      ]
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "Why the price moves",
+        "ar": "لماذا يتحرك السعر؟"
+      },
+      "cite": "qse"
+    },
+    {
+      "say": {
+        "en": "Shares of big Qatari companies are bought and sold on the {l}Qatar Stock Exchange.",
+        "ar": "أسهم الشركات القطرية الكبيرة تُباع وتُشترى في {l}بورصة قطر."
+      },
+      "draw": [
+        {
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "Why the price moves",
+            "ar": "لماذا يتحرك السعر؟"
+          }
+        },
+        {
+          "at": "l",
+          "type": "icon",
+          "name": "bank",
+          "x": 500,
+          "y": 185,
+          "size": 110,
+          "color": "ink"
+        },
+        {
+          "at": "l",
+          "delay": 0.7,
+          "type": "text",
+          "x": 500,
+          "y": 282,
+          "size": 30,
+          "align": "center",
+          "text": {
+            "en": "Qatar Stock Exchange",
+            "ar": "بورصة قطر"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "The price is simply what buyers and sellers agree on. When more people want to {m}buy, the price tends to {n}rise. When more want to {o}sell, it tends to {p}fall.",
+        "ar": "السعر هو ببساطة ما يتفق عليه المشترون والبائعون. إذا زاد من يريدون {m}الشراء، يميل السعر إلى {n}الارتفاع. وإذا زاد من يريدون {o}البيع، يميل إلى {p}الانخفاض."
+      },
+      "draw": [
+        {
+          "at": "m",
+          "type": "text",
+          "x": 230,
+          "y": 360,
+          "size": 32,
+          "align": "center",
+          "color": "green",
+          "text": {
+            "en": "more buyers",
+            "ar": "مشترون أكثر"
+          }
+        },
+        {
+          "at": "n",
+          "type": "icon",
+          "name": "chart-up",
+          "x": 230,
+          "y": 448,
+          "size": 90,
+          "color": "green"
+        },
+        {
+          "at": "o",
+          "type": "text",
+          "x": 770,
+          "y": 360,
+          "size": 32,
+          "align": "center",
+          "color": "red",
+          "text": {
+            "en": "more sellers",
+            "ar": "بائعون أكثر"
+          }
+        },
+        {
+          "at": "p",
+          "type": "icon",
+          "name": "chart-down",
+          "x": 770,
+          "y": 448,
+          "size": 90,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "So your slice can grow in value, or shrink. {q}Owning a share means sharing in the ups and the downs.",
+        "ar": "لذلك قد ترتفع قيمة حصتك أو تنخفض. {q}امتلاك سهم يعني أن تشارك في الصعود والهبوط معاً."
+      },
+      "draw": [
+        {
+          "at": "q",
+          "type": "stamp",
+          "x": 500,
+          "y": 450,
+          "size": 34,
+          "rot": -3,
+          "color": "orange",
+          "text": {
+            "en": "ups AND downs",
+            "ar": "الصعود والهبوط معاً"
+          }
+        }
+      ]
+    },
+    {
+      "type": "checkin",
+      "say": {
+        "en": "Quick check! A company has two thousand shares, and you own one hundred of them. What slice of the company is yours?",
+        "ar": "اختبار سريع! شركة لديها ألفان من الأسهم، وأنت تملك مئة سهم منها. ما حصتك من الشركة؟"
+      },
+      "q": {
+        "en": "A company has 2,000 shares. You own 100. What's your slice?",
+        "ar": "شركة لديها 2,000 سهم، وأنت تملك 100. ما حصتك؟"
+      },
+      "options": [
+        {
+          "en": "20%",
+          "ar": "20%"
+        },
+        {
+          "en": "1%",
+          "ar": "1%"
+        },
+        {
+          "en": "5%",
+          "ar": "5%"
+        }
+      ],
+      "answer": 2,
+      "right": {
+        "en": "Exactly! One hundred out of two thousand is five percent.",
+        "ar": "بالضبط! مئة من ألفين تساوي خمسة بالمئة."
+      },
+      "wrong": {
+        "en": "Not quite. Divide your shares by all the shares: one hundred divided by two thousand is five percent.",
+        "ar": "ليس تماماً. اقسم أسهمك على عدد الأسهم كلها: مئة تقسيم ألفين يساوي خمسة بالمئة."
+      }
+    },
+    {
+      "type": "board",
+      "chapter": {
+        "en": "What you learned",
+        "ar": "ماذا تعلّمت"
+      }
+    },
+    {
+      "say": {
+        "en": "Let's wrap up. A share is {r}a slice of a real business.",
+        "ar": "لنلخّص. السهم هو {r}حصة من شركة حقيقية."
+      },
+      "draw": [
+        {
+          "type": "text",
+          "x": 60,
+          "y": 74,
+          "size": 44,
+          "text": {
+            "en": "What you learned",
+            "ar": "ماذا تعلّمت"
+          }
+        },
+        {
+          "type": "text",
+          "x": 60,
+          "y": 578,
+          "size": 18,
+          "color": "grey",
+          "text": {
+            "en": "Educational only, not investment advice.",
+            "ar": "لأغراض تعليمية فقط، وليست نصيحة استثمارية."
+          }
+        },
+        {
+          "at": "r",
+          "type": "card",
+          "x": 60,
+          "y": 112,
+          "w": 420,
+          "h": 172,
+          "color": "blue",
+          "term": {
+            "en": "A share",
+            "ar": "السهم"
+          },
+          "def": {
+            "en": "A slice of a real company",
+            "ar": "حصة من شركة حقيقية"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "It can pay you {s}dividends, and it gives you {t}a vote.",
+        "ar": "قد يمنحك {s}توزيعات أرباح، ويعطيك {t}صوتاً."
+      },
+      "draw": [
+        {
+          "at": "s",
+          "type": "card",
+          "x": 520,
+          "y": 112,
+          "w": 420,
+          "h": 172,
+          "color": "orange",
+          "term": {
+            "en": "Dividends",
+            "ar": "توزيعات الأرباح"
+          },
+          "def": {
+            "en": "Part of the profit, paid to owners",
+            "ar": "جزء من الربح يُدفع للمالكين"
+          }
+        },
+        {
+          "at": "t",
+          "type": "card",
+          "x": 60,
+          "y": 312,
+          "w": 420,
+          "h": 172,
+          "color": "purple",
+          "term": {
+            "en": "A vote",
+            "ar": "صوت"
+          },
+          "def": {
+            "en": "Have a say at the general meeting",
+            "ar": "رأيك في الجمعية العامة"
+          }
+        }
+      ]
+    },
+    {
+      "say": {
+        "en": "Your risk is {u}limited to what you paid, and the price moves with buyers and sellers. Welcome to {v}being an owner!",
+        "ar": "خطرك {u}محدود بما دفعته، والسعر يتحرك مع المشترين والبائعين. أهلاً بك {v}مالكاً!"
+      },
+      "draw": [
+        {
+          "at": "u",
+          "type": "card",
+          "x": 520,
+          "y": 312,
+          "w": 420,
+          "h": 172,
+          "color": "green",
+          "term": {
+            "en": "Limited risk",
+            "ar": "خطر محدود"
+          },
+          "def": {
+            "en": "You can't lose more than you paid",
+            "ar": "لا تخسر أكثر مما دفعت"
+          }
+        },
+        {
+          "at": "v",
+          "type": "stamp",
+          "x": 760,
+          "y": 540,
+          "size": 38,
+          "rot": -5,
+          "color": "green",
+          "text": {
+            "en": "You're an owner!",
+            "ar": "أنت مالك الآن!"
+          }
+        }
+      ]
+    }
+  ]
+}
