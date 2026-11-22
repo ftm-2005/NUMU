@@ -16,7 +16,7 @@ export function renderGamifiedHome(state, progress, ctx) {
   const unit = progress.units.find(u => u.unlocked && !u.complete) || progress.units.at(-1);
   const earned = getCollectibleBadges(state);
   const league = (state.leagues || [])[0];
-  const board = league ? buildLeaderboard({ you: ctx.you, memberIds: league.members, period: 'week' }).slice(0, 5) : [];
+  const board = ctx.liveRows ? ctx.liveRows : league ? buildLeaderboard({ you: ctx.you, memberIds: league.members, period: 'week' }).slice(0, 5) : [];
   const nextXp = progress.level.next?.min;
   const currentMin = progress.level.min;
   const levelProgress = Math.max(0, Math.min(100, progress.level.progress));
@@ -115,12 +115,12 @@ export function renderGamifiedHome(state, progress, ctx) {
       </section>
 
       <section class="gh-panel gh-league">
-        <div class="gh-panel-line"><h2>${esc(league?.name || 'Weekly league')} · This week</h2><a href="#leaderboard">Leaderboard</a></div>
+        <div class="gh-panel-line"><h2>${ctx.liveRows ? 'Everyone on NUMU' : esc(league?.name || 'Weekly league')} · This week</h2><a href="#leaderboard">Leaderboard</a></div>
         ${board.length ? `<div class="gh-podium">${[board[1], board[0], board[2]].filter(Boolean).map(row => `
           <div class="gh-podium-item ${row.rank === 1 ? 'first' : ''}"><div class="gh-place">${row.rank === 1 ? '👑' : row.rank}</div><span class="gh-avatar">${esc(initials(row.name))}</span><strong>${row.isYou ? 'You' : esc(row.name)}</strong><small>${row.points} pts</small></div>`).join('')}</div>
           <div class="gh-remaining">${board.filter(r => r.rank > 3).map(row => `<div><span>${row.rank}</span><span class="gh-avatar gh-avatar-small">${esc(initials(row.name))}</span><span class="gh-remaining-name">${row.isYou ? 'You' : esc(row.name)}</span><strong>${row.points} pts</strong></div>`).join('')}</div>`
-          : `<p class="gh-sub">Join a league to see the weekly competition.</p>`}
-        <p class="gh-note">Challenge scores are simulated and for learning only.</p>
+          : `<p class="gh-sub">${ctx.liveRows ? (ctx.liveLoading ? 'Loading the leaderboard…' : 'No one has points this week yet. Finish a lesson to get on the board.') : 'Join a league to see the weekly competition.'}</p>`}
+        <p class="gh-note">${ctx.liveRows ? 'Real players. Points from lessons, challenges and the escape room.' : 'Challenge scores are simulated and for learning only.'}</p>
       </section>
 
       <div class="gh-right-stack">

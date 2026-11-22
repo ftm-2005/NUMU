@@ -28,6 +28,31 @@ class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=2048)
 
 
+class ForgotRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class ResetRequest(BaseModel):
+    access_token: str = Field(min_length=1, max_length=4096)
+    refresh_token: str = Field(default="", max_length=2048)
+    password: str = Field(min_length=8, max_length=128)
+
+
+# Where the reset email's link may send people back to. Anything else falls
+# back to the live site, so the email can't be pointed at another website.
+APP_ORIGINS = (
+    "https://numu-five.vercel.app",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+)
+
+
+def reset_redirect(origin):
+    origin = (origin or "").rstrip("/")
+    base = origin if origin in APP_ORIGINS else APP_ORIGINS[0]
+    return f"{base}/?reset=1"
+
+
 def require_configured():
     if not supabase_api.is_configured():
         raise HTTPException(
@@ -116,6 +141,53 @@ def refresh(request: RefreshRequest):
             status_code=401,
             detail="Your session has expired. Log in again.",
         )
+
+
+@router.post("/forgot")
+def forgot(request: ForgotRequest, origin: str | None = Header(default=None)):
+    """Email a reset link. Always answers the same way, so nobody can use it
+    to find out which emails have accounts."""
+    require_configured()
+    email = request.email.strip().lower()
+
+    try:
+        supabase_api.send_password_reset(email, reset_redirect(origin))
+    except AuthError as exc:
+        if exc.status_code == 429 or "rate limit" in exc.message.lower():
+            raise HTTPException(
+                status_code=429,
+                detail="Too many reset emails. Wait a few minutes, then try again.",
+            )
+        if exc.status_code >= 500:
+            raise auth_failure(exc)
+
+    return {"ok": True}
+
+
+@router.post("/reset")
+def reset(request: ResetRequest):
+    """Set a new password using the session from the reset link."""
+    require_configured()
+
+    try:
+        user = supabase_api.set_password(request.access_token, request.password)
+    except AuthError as exc:
+        if exc.status_code >= 500:
+            raise auth_failure(exc)
+        if "different from the old" in exc.message.lower() or "same" in exc.message.lower():
+            raise HTTPException(status_code=400, detail="Choose a password you haven't used before.")
+        if "weak" in exc.message.lower() or "password" in exc.message.lower() and "should" in exc.message.lower():
+            raise HTTPException(status_code=400, detail=exc.message)
+        raise HTTPException(
+            status_code=401,
+            detail="This reset link has expired. Ask for a new one.",
+        )
+
+    return {
+        "access_token": request.access_token,
+        "refresh_token": request.refresh_token,
+        "user": user,
+    }
 
 
 @router.get("/me")

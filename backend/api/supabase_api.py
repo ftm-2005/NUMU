@@ -156,6 +156,24 @@ def sign_out(access_token):
     _auth_request("POST", "/logout", token=access_token)
 
 
+def send_password_reset(email, redirect_to):
+    """Ask Supabase to email a password-reset link. The link comes back to
+    redirect_to with a short-lived session in the URL."""
+    _auth_request(
+        "POST",
+        "/recover",
+        params={"redirect_to": redirect_to},
+        json={"email": email},
+    )
+
+
+def set_password(access_token, password):
+    """Change the password of the account that owns access_token."""
+    return _public_user(
+        _auth_request("PUT", "/user", token=access_token, json={"password": password})
+    )
+
+
 # ---------------------------------------------------------------------------
 # Portfolios (database)
 # ---------------------------------------------------------------------------
@@ -169,8 +187,31 @@ def get_client():
         )
 
     from supabase import create_client
+    from supabase.lib.client_options import SyncClientOptions
 
-    return create_client(SUPABASE_URL, SUPABASE_KEY)
+    # Supabase closes idle connections. The library's default shared HTTP/2
+    # connection then fails with "Server disconnected" on the next requests.
+    # Use HTTP/1.1, drop idle connections early, and retry a dropped one once.
+    http = httpx.Client(
+        http2=False,
+        timeout=_TIMEOUT,
+        limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=20),
+        transport=_RetryDroppedTransport(),
+    )
+    return create_client(SUPABASE_URL, SUPABASE_KEY, options=SyncClientOptions(httpx_client=http))
+
+
+class _RetryDroppedTransport(httpx.HTTPTransport):
+    """Retry once when a pooled connection turns out to be closed."""
+
+    def __init__(self):
+        super().__init__(http2=False, limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=20))
+
+    def handle_request(self, request):
+        try:
+            return super().handle_request(request)
+        except (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError):
+            return super().handle_request(request)
 
 
 def _transaction_from_row(row):

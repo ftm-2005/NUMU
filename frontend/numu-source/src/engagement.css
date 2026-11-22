@@ -43,3 +43,9 @@
 .auth-notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .16); font-size: 14px; margin-bottom: 14px; }
 .switch-line { text-align: center; margin-top: 14px; font-size: 14px; }
 .entry-card h2 { margin-bottom: 18px; }
+
+/* Password recovery */
+.recover-lead { margin: -6px 0 16px; opacity: .9; font-size: 14.5px; }
+.recover-sent { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 4px 0 8px; }
+.recover-sent p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.switch-line .text-btn { display: inline-flex; align-items: center; gap: 6px; }

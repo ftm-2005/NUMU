@@ -33,7 +33,18 @@ import {
   logOut,
   getChallenge,
   saveChallengeEntry,
+  sessionUser,
+  requestPasswordReset,
+  resetPassword,
+  getMyProgress,
+  saveMyProgress,
+  getLeaderboard,
+  createLeague as createLiveLeague,
+  joinLeague as joinLiveLeague,
+  leaveLeague as leaveLiveLeague,
 } from "./api.js";
+import { renderCommunity, attachCommunity, leaveCommunity, fetchUnread } from "./community.js";
+import { renderLiveLeaderboard, homeBoardRows } from "./live-board.js";
 import { renderHomeMarket } from "./home-market.js";
 import { renderTutor, attachTutor, leaveTutor, setTutorTopic } from "./tutor.js";
 import { renderEscape, attachEscape, leaveEscape } from "./escape.js";
@@ -55,6 +66,7 @@ const routes = [
   'portfolio',
   'compete',
   'leaderboard',
+  'community',
   'shop',
   'agents'
 ];
@@ -68,6 +80,7 @@ const nav = [
   ['portfolio', 'Portfolio', 'wallet'],
   ['compete', 'Compete', 'target'],
   ['leaderboard', 'Leaderboard', 'trophy'],
+  ['community', 'Community', 'chat'],
   ['shop', 'Shop', 'gift'],
   ['agents', 'Agents', 'sparkles']
 ];
@@ -267,6 +280,24 @@ let engagement = load(PROFILE_KEY, sanitizeEngagement);
 const REMEMBER_KEY = 'numu-remember-v1';
 let session = (() => { try { return sessionStorage.getItem(SESSION_KEY) === 'app' || localStorage.getItem(REMEMBER_KEY) === 'yes' ? 'app' : 'login'; } catch { return 'login'; } })();
 let auth = { mode: 'login', errors: {}, values: {}, notice: '', showPassword: false };
+// Coming back from a password-reset email: Supabase puts a short-lived session
+// (or an error) in the URL hash. Read it, then wipe it from the address bar.
+let recovery = null;
+(() => {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const fromReset = new URLSearchParams(location.search).has('reset');
+  if (!fromReset && !hash.get('type') && !hash.get('error_description')) return;
+  if (hash.get('type') === 'recovery' && hash.get('access_token')) {
+    recovery = { access_token: hash.get('access_token'), refresh_token: hash.get('refresh_token') || '' };
+    session = 'login';
+    auth = { mode: 'reset', errors: {}, values: {}, notice: '', showPassword: false };
+  } else if (fromReset || hash.get('error_description')) {
+    session = 'login';
+    auth = { mode: 'forgot', errors: {}, values: {}, notice: '', showPassword: false,
+      error: 'That reset link has expired or was already used. Ask for a new one below.' };
+  }
+  history.replaceState(null, '', location.pathname);
+})();
 // True once the server reports real accounts (Supabase) are set up.
 let liveAccounts = false;
 const ui = { sector: 'all', query: '', sort: 'name', pickSector: 'all', pickQuery: '', pickSort: 'name', scope: 'everyone', period: 'week', agent: 'tutor', chats: {} };
@@ -276,9 +307,11 @@ const overlay = document.querySelector('#overlay-root');
 
 function load(key, clean) { try { return clean(JSON.parse(localStorage.getItem(key))); } catch { return clean(null); } }
 function loadState() {
+  try { return cleanState(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch { return defaultState(); }
+}
+function cleanState(saved) {
   const base = defaultState();
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved || typeof saved !== 'object') return base;
     const s = { ...base, ...saved };
     s.completedLessons = cleanCompleted(s.completedLessons);
@@ -291,7 +324,85 @@ function loadState() {
 function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); localStorage.setItem(PROFILE_KEY, JSON.stringify(engagement)); }
   catch { toast('Browser storage is off, so progress lasts for this visit only.'); }
+  if (liveAccounts && progressSynced && hasSession()) {
+    clearTimeout(progressTimer);
+    progressTimer = setTimeout(pushProgress, 1200);
+  }
 }
+
+/* ---------- Progress saved to the account (follows you to any device) ---------- */
+const OWNER_KEY = 'numu-progress-owner';
+let progressSynced = false, progressTimer = null;
+function pushProgress() {
+  const p = progress();
+  return saveMyProgress(state, { xp: p.xp, lessons: p.completedCount, streak: p.streak, level: p.level.name })
+    .then(() => { if (route() === 'leaderboard' || route() === 'home') loadBoard(true); })
+    .catch(() => {});
+}
+/** After logging in: load the account's saved progress, or save this browser's progress to it. */
+async function syncProgress(user, attempt = 0) {
+  if (!user?.id) return;
+  progressSynced = false;
+  try {
+    const { progress: saved } = await getMyProgress();
+    let owner = null;
+    try { owner = localStorage.getItem(OWNER_KEY); } catch {}
+    if (saved && Array.isArray(saved.events)) {
+      state = cleanState(saved);              // the account is the source of truth
+    } else if (owner && owner !== user.id) {
+      state = defaultState();                 // someone else's progress is in this browser: start fresh
+    }
+    try { localStorage.setItem(OWNER_KEY, user.id); } catch {}
+    progressSynced = true;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    await pushProgress();
+    if (session === 'app') render();
+  } catch {
+    progressSynced = false;                    // server busy or not set up: keep playing locally, try again
+    if (attempt < 4 && hasSession()) setTimeout(() => syncProgress(user, attempt + 1), 4000 * (attempt + 1));
+  }
+}
+
+/* ---------- Real leaderboard + community badge ---------- */
+let liveBoard = { data: null, loading: false, error: '', key: '' };
+let homeBoard = { data: null, loading: false };
+let communityUnread = 0;
+async function loadBoard(quiet = false) {
+  if (!liveAccounts || session !== 'app' || !hasSession()) return;
+  const r = route();
+  if (r === 'home') {
+    if (homeBoard.loading) return;
+    homeBoard.loading = true;
+    try { homeBoard.data = await getLeaderboard('week'); } catch {} finally { homeBoard.loading = false; }
+    if (route() === 'home') render();
+    return;
+  }
+  if (r !== 'leaderboard') return;
+  const scope = ui.scope === 'everyone' ? null : ui.scope;
+  const key = `${ui.period}|${scope}`;
+  if (liveBoard.key !== key) { liveBoard.data = null; liveBoard.key = key; }
+  if (!quiet && !liveBoard.data) render();
+  liveBoard.loading = true;
+  try {
+    const data = await getLeaderboard(ui.period, scope);
+    if (liveBoard.key === key) { liveBoard.data = data; liveBoard.error = ''; }
+    if (scope && data.league !== scope) ui.scope = 'everyone';
+  } catch (error) {
+    liveBoard.error = error.message;
+  } finally { liveBoard.loading = false; }
+  if (route() === 'leaderboard') render();
+}
+function setUnread(n) {
+  if (n == null || n === communityUnread) return;
+  communityUnread = n;
+  document.querySelectorAll('a.nav-link[href="#community"]').forEach(a => {
+    a.querySelector('.nav-badge')?.remove();
+    if (n) a.insertAdjacentHTML('beforeend', `<span class="nav-badge" aria-label="${n} unread">${n > 99 ? '99+' : n}</span>`);
+  });
+}
+setInterval(() => {
+  if (liveAccounts && session === 'app' && hasSession() && route() !== 'community' && !document.hidden) fetchUnread().then(setUnread);
+}, 30000);
 function route() { const r = location.hash.slice(1); return routes.includes(r) ? r : 'home'; }
 const progress = () => getProgress(state);
 const you = p => ({ name: engagement.name, xp: p.xp, lessons: p.completedCount, week: p.week, season: p.season });
@@ -329,7 +440,9 @@ function render() {
   const page = r === 'home' ? renderGamifiedHome(state, p, {
         name: engagement.name,
         greeting: getQatarGreeting(),
-        you: you(p)
+        you: you(p),
+        liveRows: liveAccounts ? homeBoardRows(homeBoard) : null,
+        liveLoading: liveAccounts && !homeBoard.data
       }) +
       renderHomeAgentSummary(
         pinnedAgents,
@@ -343,6 +456,7 @@ function render() {
     : r === 'learn' ? renderLearn(state, p)
     : r === 'tutor' ? renderTutor()
     : r === 'escape' ? renderEscape()
+    : r === 'community' ? (liveAccounts ? renderCommunity() : `<section class="panel cm-disabled">${icon('chat', 34)}<h2>Community needs real accounts</h2><p>Chat with other NUMU players once accounts are switched on for this site.</p></section>`)
     : r === 'markets' ? renderQseMarket(marketStocks, ui, marketLoading, marketError, stocks)
     : r === 'portfolio' ? renderPortfolio(wallet, walletError, pinnedAgents)
     : r === 'compete' ? (liveAccounts ? renderLiveCompeteView(p) : renderCompete(state, p, ui))
@@ -355,8 +469,9 @@ function render() {
           pinnedAgentsLoading,
           pinnedAgentsError
         )
+    : liveAccounts ? renderLiveLeaderboard(liveBoard, ui)
     : renderLeaderboard(state, p, ui, you(p));
-  const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${mobile && id === 'escape' ? 'Escape' : label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}</a>`).join('');
+  const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${mobile && id === 'escape' ? 'Escape' : label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}${id === 'community' && communityUnread ? `<span class="nav-badge" aria-label="${communityUnread} unread">${communityUnread > 99 ? '99+' : communityUnread}</span>` : ''}</a>`).join('');
   root.innerHTML = `<div class="shell">
     <aside class="sidebar"><a class="brand" href="#home" aria-label="NUMU home">${logo()}
       </a>
@@ -368,10 +483,14 @@ function render() {
       </a>
       <div class="top-actions"><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
       <main id="main" tabindex="-1" class="page page-${r}">${page}</main>
-      <footer class="foot">NUMU is a learning demo. Sample prices, fictional players, no real trading.</footer></div>
+      <footer class="foot">${liveAccounts ? 'NUMU is a learning demo. Sample prices, no real trading.' : 'NUMU is a learning demo. Sample prices, fictional players, no real trading.'}</footer></div>
     <nav class="bottom-nav" aria-label="Main">${links(true)}</nav></div>`;
   if (r === 'tutor') attachTutor(document.getElementById('tutor-slot'));
   if (r === 'escape') attachEscape(document.getElementById('escape-slot'), { onWin: escapeWon });
+  if (r === 'community' && liveAccounts) {
+    const u = sessionUser();
+    attachCommunity(document.getElementById('community-slot'), { me: { id: u?.id, name: u?.name || engagement.name }, toast, onUnread: setUnread });
+  }
 }
 
 /** Escape room finished: points (only when beaten on the clock), best time, badge. */
@@ -737,11 +856,16 @@ document.addEventListener('click', async e => {
   else if (a === 'agent-prompt') askAgent(id);
   else if (a === 'agent-clear') { ui.chats[ui.agent] = []; render(); }
   else if (a === 'open-agent') { ui.agent = id; if (overlay.innerHTML) closeModal(); location.hash = 'agents'; render(); if (b.dataset.prompt) askAgent(b.dataset.prompt); }
-  else if (a === 'board-scope') { ui.scope = id; render(); }
-  else if (a === 'board-period') { ui.period = id; render(); }
+  else if (a === 'board-scope') { ui.scope = id; if (liveAccounts) loadBoard(); else render(); }
+  else if (a === 'board-period') { ui.period = id; if (liveAccounts) loadBoard(); else render(); }
+  else if (a === 'board-retry') { liveBoard.error = ''; liveBoard.key = ''; loadBoard(); }
+  else if (a === 'leave-league') {
+    if (!confirm('Leave this league? You can rejoin with its code.')) return;
+    leaveLiveLeague(id).then(() => { ui.scope = 'everyone'; toast('You left the league.'); loadBoard(); }, e => toast(e.message));
+  }
   else if (a === 'copy-code') { navigator.clipboard?.writeText(id).then(() => toast(`Copied ${id}`), () => toast(`Code: ${id}`)); }
   else if (a === 'create-league') openModal('Create a league', `<form id="league-form"><label for="league-name">League name</label><input id="league-name" name="name" maxlength="32" placeholder="e.g. Office League" autocomplete="off"><p class="form-error" id="league-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Create league</button></form><p class="fine">You’ll get a code to share with friends.</p>`);
-  else if (a === 'join-league') openModal('Join a league', `<form id="join-form"><label for="join-code">Invite code</label><input id="join-code" name="code" maxlength="6" placeholder="DOHA24" autocomplete="off" style="text-transform:uppercase"><p class="form-error" id="join-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Join league</button></form><p class="fine">Demo tip: try DOHA24.</p>`);
+  else if (a === 'join-league') openModal('Join a league', `<form id="join-form"><label for="join-code">Invite code</label><input id="join-code" name="code" maxlength="6" placeholder="DOHA24" autocomplete="off" style="text-transform:uppercase"><p class="form-error" id="join-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Join league</button></form>${liveAccounts ? '<p class="fine">Ask the person who made the league for its 6-character code.</p>' : '<p class="fine">Demo tip: try DOHA24.</p>'}`);
   else if (a === 'profile') openModal('Your profile', renderProfile(engagement, progress(), getCollectibleBadges(state)), 'profile-modal');
   else if (a === 'notifications') openModal('Notifications', renderNotifications(engagement));
   else if (a === 'toggle-digest') { const k = b.dataset.kind === 'morning' ? 'morningEnabled' : 'eveningEnabled'; engagement[k] = !engagement[k]; persist(); b.setAttribute('aria-checked', String(engagement[k])); }
@@ -750,6 +874,8 @@ document.addEventListener('click', async e => {
   else if (a === 'demo-logout') { logOut(); wallet = null; liveChallenge = null; liveDraft = []; liveEditing = false; try { sessionStorage.setItem(SESSION_KEY, 'login'); localStorage.removeItem(REMEMBER_KEY); } catch {} session = 'login'; auth = { mode: 'login', errors: {}, values: {}, notice: '', showPassword: false }; closeModal(); render(); }
   else if (a === 'auth-mode') { auth = { mode: id, errors: {}, values: {}, notice: '', showPassword: false }; render(); document.querySelector('#auth-name, #auth-email')?.focus(); }
   else if (a === 'toggle-password') { auth.showPassword = !auth.showPassword; const input = document.querySelector('#auth-password'); if (input) input.type = auth.showPassword ? 'text' : 'password'; b.textContent = auth.showPassword ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(auth.showPassword)); }
+  else if (a === 'forgot-password' && liveAccounts) { const { password, ...v } = readAuthForm(); auth = { mode: 'forgot', errors: {}, values: { email: v.email }, notice: '', showPassword: false }; render(); document.querySelector('#auth-email')?.focus(); }
+  else if (a === 'forgot-resend') { auth = { ...auth, sent: false }; render(); document.querySelector('#auth-email')?.focus(); }
   else if (a === 'forgot-password') { const { password, ...v } = readAuthForm(); auth.values = v; auth.errors = {}; auth.notice = v.email ? `In the live app we'd email a reset link to ${v.email}.` : 'Enter your email first, then tap Forgot password.'; render(); }
   else if (a === 'open-pinned-agent') {
     selectedPinnedSymbol = id;
@@ -892,6 +1018,41 @@ document.addEventListener('submit', async e => {
 
 
   // EXISTING: Login and signup
+  if (f.id === 'forgot-form') {
+    const email = String(data.get('email') || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      auth = { ...auth, values: { email }, errors: { email: 'Enter the email you signed up with.' }, error: '' };
+      render(); document.querySelector('#auth-email')?.focus(); return;
+    }
+    const submit = f.querySelector('[type="submit"]'); if (submit) submit.disabled = true;
+    try {
+      await requestPasswordReset(email);
+      auth = { mode: 'forgot', sent: true, values: { email }, errors: {}, error: '' };
+    } catch (error) {
+      auth = { ...auth, values: { email }, errors: {}, error: error.message };
+    }
+    render();
+    return;
+  }
+  if (f.id === 'reset-form') {
+    const password = String(data.get('password') || ''), confirm = String(data.get('confirm') || '');
+    const errors = {};
+    if (password.length < 8) errors.password = 'Use at least 8 characters.';
+    else if (!/\d/.test(password)) errors.password = 'Include at least one number.';
+    if (!errors.password && password !== confirm) errors.confirm = 'The two passwords don’t match.';
+    if (Object.keys(errors).length) { auth = { ...auth, errors, error: '' }; render(); document.querySelector('[aria-invalid="true"]')?.focus(); return; }
+    const submit = f.querySelector('[type="submit"]'); if (submit) submit.disabled = true;
+    try {
+      const user = await resetPassword({ ...recovery, password });
+      recovery = null;
+      auth = { mode: 'login', errors: {}, values: { email: user?.email || '' }, notice: 'Password changed. Log in with your new password.', showPassword: false };
+    } catch (error) {
+      auth = { ...auth, errors: {}, error: error.message };
+    }
+    render();
+    document.querySelector('#auth-password')?.focus();
+    return;
+  }
   if (f.id === 'login-form' || f.id === 'signup-form') {
     const mode = f.id === 'login-form' ? 'login' : 'signup';
     const v = readAuthForm();
@@ -986,6 +1147,11 @@ document.addEventListener('submit', async e => {
     if (!location.hash) location.hash = 'home';
 
     render();
+    if (liveAccounts && accountUser) {
+      syncProgress(accountUser);
+      loadBoard();
+      fetchUnread().then(setUnread);
+    }
     loadPinnedAgents();
     if (["home", "markets"].includes(route())) {
       loadMarketStocks();
@@ -1063,6 +1229,13 @@ document.addEventListener('submit', async e => {
   } else if (f.id === 'agent-form') {
     askAgent(data.get('text'));
 
+  } else if (f.id === 'league-form' && liveAccounts) {
+    const name = String(data.get('name') || '').replace(/\s+/g, ' ').trim();
+    if (name.length < 2) { f.querySelector('#league-error').textContent = 'Give your league a name (2 to 32 characters).'; return; }
+    try {
+      const { league } = await createLiveLeague(name);
+      ui.scope = league.id; closeModal(); toast(`League created. Share code ${league.code}.`); loadBoard();
+    } catch (error) { f.querySelector('#league-error').textContent = error.message; }
   } else if (f.id === 'league-form') {
     const v = validateLeagueName(data.get('name'));
 
@@ -1087,6 +1260,12 @@ document.addEventListener('submit', async e => {
     render();
     toast(`League created. Share code ${code}.`);
 
+  } else if (f.id === 'join-form' && liveAccounts) {
+    const code = String(data.get('code') || '').trim().toUpperCase();
+    try {
+      const { league } = await joinLiveLeague(code);
+      ui.scope = league.id; closeModal(); toast(`Joined ${league.name}.`); loadBoard();
+    } catch (error) { f.querySelector('#join-error').textContent = error.message; }
   } else if (f.id === 'join-form') {
     const code = String(data.get('code') || '')
       .trim()
@@ -1159,6 +1338,7 @@ window.addEventListener('hashchange', () => {
   if (overlay.innerHTML) closeModal();
   if (route() !== 'tutor') leaveTutor();
   if (route() !== 'escape') leaveEscape();
+  if (route() !== 'community') leaveCommunity();
 
   render();
 
@@ -1183,6 +1363,10 @@ window.addEventListener('hashchange', () => {
 
   if (session === "app" && liveAccounts && route() === "compete") {
     loadCompete();
+  }
+
+  if (session === "app" && liveAccounts && ["home", "leaderboard"].includes(route())) {
+    loadBoard();
   }
 
   window.scrollTo(0, 0);
@@ -1216,6 +1400,14 @@ accountsAreEnabled().then(enabled => {
   } else if (session === 'app' && route() === 'compete') {
     render();
     loadCompete();
+  } else if (session === 'app') {
+    render();
+  }
+
+  if (session === 'app' && hasSession()) {
+    syncProgress(sessionUser());
+    loadBoard();
+    fetchUnread().then(setUnread);
   }
 });
 

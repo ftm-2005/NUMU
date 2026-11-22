@@ -10,6 +10,7 @@ const invalid = (errors, key) => errors[key] ? `aria-invalid="true" aria-describ
 
 /** auth: { mode: 'login' | 'signup', errors, values, notice, showPassword } */
 export function renderLogin(engagement, auth = {}) {
+  if (auth.mode === 'forgot' || auth.mode === 'reset') return renderRecovery(engagement, auth);
   const mode = auth.mode === 'signup' ? 'signup' : 'login';
   const errors = auth.errors || {}, v = auth.values || {};
   const email = v.email ?? engagement.email ?? '';
@@ -36,17 +37,45 @@ export function renderLogin(engagement, auth = {}) {
         <button class="btn btn-primary wide" type="submit">Create account</button>
         <p class="switch-line">Already have an account? <button type="button" class="text-btn" data-action="auth-mode" data-id="login">Log in</button></p>
       </form>`;
-  return `<div class="entry"><header class="entry-top">${brand()}<span class="tag">Demo, Qatar</span></header>
-  <main id="main" class="entry-main" tabindex="-1">
-    <section class="entry-story"><p class="entry-tagline">Where knowledge grows wealth</p><h1>Learn the Qatar market. Then play it with your friends.</h1>
-      <p>Short lessons on how the QSE works, then a daily challenge: pick three Qatari stocks, say why, and climb the leaderboard.</p>
-      <ol class="entry-steps"><li><span>1</span><div><strong>Learn</strong><small>4-minute lessons with a quick check</small></div></li><li><span>2</span><div><strong>Pick 3</strong><small>Choose QSE stocks before 9:30 AM</small></div></li><li><span>3</span><div><strong>Review</strong><small>See what the result teaches you</small></div></li><li><span>4</span><div><strong>Ask an agent</strong><small>AI chatbot, company research and a pick coach</small></div></li></ol></section>
+  return entryShell(`
     <section class="entry-card" aria-labelledby="auth-title">
       <div class="auth-tabs" role="group" aria-label="Log in or sign up"><button type="button" class="${mode === 'login' ? 'is-on' : ''}" data-action="auth-mode" data-id="login" aria-pressed="${mode === 'login'}">Log in</button><button type="button" class="${mode === 'signup' ? 'is-on' : ''}" data-action="auth-mode" data-id="signup" aria-pressed="${mode === 'signup'}">Create account</button></div>
       <h2 id="auth-title">${mode === 'login' ? 'Welcome back' : 'Start learning for free'}</h2>
       ${form}
       <p class="fine">${icon('shield', 14)} ${auth.live ? 'Your account is saved securely. Your password is never stored in this browser.' : 'Demo login: any email and an 8+ character password work. Nothing leaves this browser and passwords are never saved.'}</p>
-    </section>
+    </section>`);
+}
+
+/** Forgot password (ask for a link) and reset (choose a new password from the link). */
+function renderRecovery(engagement, auth) {
+  const errors = auth.errors || {}, v = auth.values || {};
+  const formError = auth.error ? `<p class="field-error form-error" role="alert">${icon('info', 14)} ${esc(auth.error)}</p>` : '';
+  const back = `<p class="switch-line"><button type="button" class="text-btn" data-action="auth-mode" data-id="login">${icon('arrow-left', 14)} Back to log in</button></p>`;
+  const body = auth.mode === 'forgot'
+    ? (auth.sent
+      ? `<div class="recover-sent">${icon('mail', 34)}<p>If an account uses <strong>${esc(v.email)}</strong>, a reset link is on its way. Check your inbox (and spam). The link works once and expires after an hour.</p>
+          <button type="button" class="btn btn-ghost wide" data-action="forgot-resend">Send it again</button></div>${back}`
+      : `<form id="forgot-form" novalidate><p class="recover-lead">Enter the email you signed up with and we’ll send you a link to choose a new password.</p>
+          <div class="field"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" value="${esc(v.email ?? engagement.email ?? '')}" ${invalid(errors, 'email')}>${fieldError(errors, 'email')}</div>
+          ${formError}<button class="btn btn-primary wide" type="submit">Email me a reset link</button>${back}</form>`)
+    : `<form id="reset-form" novalidate><p class="recover-lead">Choose a new password for your NUMU account.</p>
+        <div class="field"><label for="auth-password">New password</label><div class="pw-wrap"><input id="auth-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters, with a number" ${invalid(errors, 'password')}></div>${fieldError(errors, 'password')}</div>
+        <div class="field"><label for="auth-confirm">Type it again</label><div class="pw-wrap"><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Same password" ${invalid(errors, 'confirm')}></div>${fieldError(errors, 'confirm')}</div>
+        ${formError}<button class="btn btn-primary wide" type="submit">Save new password</button>${back}</form>`;
+  return entryShell(`
+    <section class="entry-card" aria-labelledby="auth-title">
+      <h2 id="auth-title">${auth.mode === 'forgot' ? (auth.sent ? 'Check your email' : 'Forgot your password?') : 'Set a new password'}</h2>
+      ${body}
+    </section>`);
+}
+
+function entryShell(card) {
+  return `<div class="entry"><header class="entry-top">${brand()}<span class="tag">Demo, Qatar</span></header>
+  <main id="main" class="entry-main" tabindex="-1">
+    <section class="entry-story"><p class="entry-tagline">Where knowledge grows wealth</p><h1>Learn the Qatar market. Then play it with your friends.</h1>
+      <p>Short lessons on how the QSE works, then a daily challenge: pick three Qatari stocks, say why, and climb the leaderboard.</p>
+      <ol class="entry-steps"><li><span>1</span><div><strong>Learn</strong><small>4-minute lessons with a quick check</small></div></li><li><span>2</span><div><strong>Pick 3</strong><small>Choose QSE stocks before 9:30 AM</small></div></li><li><span>3</span><div><strong>Review</strong><small>See what the result teaches you</small></div></li><li><span>4</span><div><strong>Ask an agent</strong><small>AI chatbot, company research and a pick coach</small></div></li></ol></section>
+    ${card}
   </main></div>`;
 }
 

@@ -147,6 +147,19 @@ export async function logIn({ email, password, remember }) {
   return data.user;
 }
 
+// Password reset: the email's link comes back to the site with a short-lived session.
+export function requestPasswordReset(email) {
+  return apiRequest("/auth/forgot", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+export async function resetPassword({ access_token, refresh_token, password }) {
+  const data = await apiRequest("/auth/reset", {
+    method: "POST",
+    body: JSON.stringify({ access_token, refresh_token, password })
+  });
+  return data.user;
+}
+
 export async function logOut() {
   const saved = readSession();
   clearSession();
@@ -267,4 +280,86 @@ export function saveChallengeEntry(payload) {
     method: "POST",
     body: JSON.stringify(payload)
   });
+}
+
+// ---------- Real people: saved progress, leaderboard, leagues ----------
+export function getMyProgress() {
+  return apiRequest("/me/progress");
+}
+
+export function saveMyProgress(progress, stats) {
+  return apiRequest("/me/progress", { method: "PUT", body: JSON.stringify({ progress, stats }) });
+}
+
+export function getLeaderboard(period = "week", league = null) {
+  const q = new URLSearchParams({ period });
+  if (league) q.set("league", league);
+  return apiRequest(`/leaderboard?${q}`);
+}
+
+export function createLeague(name) {
+  return apiRequest("/leagues", { method: "POST", body: JSON.stringify({ name }) });
+}
+
+export function joinLeague(code) {
+  return apiRequest("/leagues/join", { method: "POST", body: JSON.stringify({ code }) });
+}
+
+export function leaveLeague(id) {
+  return apiRequest(`/leagues/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+// ---------- Community chat ----------
+export function communityPoll(channel = null) {
+  return apiRequest(`/community/poll${channel ? `?channel=${encodeURIComponent(channel)}` : ""}`);
+}
+
+export function communityUnread() {
+  return apiRequest("/community/unread");
+}
+
+export function olderMessages(channel, before) {
+  return apiRequest(`/community/channels/${encodeURIComponent(channel)}/older?before=${before}`);
+}
+
+export function createChannel(name, description = "") {
+  return apiRequest("/community/channels", { method: "POST", body: JSON.stringify({ name, description }) });
+}
+
+export function joinChannel(id) {
+  return apiRequest(`/community/channels/${encodeURIComponent(id)}/join`, { method: "POST" });
+}
+
+export function leaveChannel(id) {
+  return apiRequest(`/community/channels/${encodeURIComponent(id)}/leave`, { method: "POST" });
+}
+
+export function sendMessage(channel, body, replyTo = null) {
+  return apiRequest(`/community/channels/${encodeURIComponent(channel)}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ body, reply_to: replyTo })
+  });
+}
+
+export function markRead(channel, lastId) {
+  return apiRequest(`/community/channels/${encodeURIComponent(channel)}/read`, {
+    method: "POST",
+    body: JSON.stringify({ last_id: lastId })
+  });
+}
+
+export function editMessage(id, body) {
+  return apiRequest(`/community/messages/${id}`, { method: "PATCH", body: JSON.stringify({ body }) });
+}
+
+export function deleteMessage(id) {
+  return apiRequest(`/community/messages/${id}`, { method: "DELETE" });
+}
+
+export function reactToMessage(id, emoji) {
+  return apiRequest(`/community/messages/${id}/react`, { method: "POST", body: JSON.stringify({ emoji }) });
+}
+
+export function openDm(userId) {
+  return apiRequest("/community/dm", { method: "POST", body: JSON.stringify({ user_id: userId }) });
 }
