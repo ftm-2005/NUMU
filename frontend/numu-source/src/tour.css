@@ -1,8 +1,10 @@
 /* Guided tutorial (tour.js) */
-.tour { position: fixed; inset: 0; z-index: 1000; }
+.tour { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+.tour-block, .tour-cover, .tour-card { pointer-events: auto; }
 .tour[hidden] { display: none; }
-.tour-shade { position: absolute; inset: 0; background: transparent; cursor: not-allowed; }
-.tour.is-center .tour-shade { background: rgba(8, 28, 20, .62); }
+.tour-block, .tour-cover { position: fixed; background: transparent; cursor: not-allowed; }
+.tour.is-center .tour-block[data-side="top"] { background: rgba(8, 28, 20, .62); }
+.tour.modal-up .tour-block, .tour.modal-up .tour-cover, .tour.modal-up .tour-spot { display: none; }
 .tour-spot {
   position: fixed; border-radius: 14px; pointer-events: none;
   box-shadow: 0 0 0 4px #f1c24b, 0 0 0 9999px rgba(8, 28, 20, .62);
@@ -36,3 +38,19 @@ html.tour-on, html.tour-on body { overflow: hidden; }
 .tour-btn:hover { border-color: #3FAE5F; }
 @media (max-width: 520px) { .tour-btn { height: 34px; padding: 0 10px; font-size: 13px; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }
+
+/* Hands-on steps */
+.tour-action { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; margin-top: 12px; border: 0; border-radius: 12px; background: #f1c24b; color: #0a2c1f; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.tour-action[hidden] { display: none; }
+.tour-action:hover { background: #f5cf68; }
+.tour-card.is-done { box-shadow: 0 0 0 3px #3FAE5F, 0 18px 50px rgba(0, 0, 0, .28); }
+.tour-card.is-done h2 { color: #1E7A48; }
+/* While the trade pop-up is open, the card shrinks to a hint bar at the top */
+.tour.modal-up .tour-card { left: 50% !important; top: 12px !important; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); padding: 10px 14px; z-index: 2; }
+.tour.modal-up .tour-body, .tour.modal-up .tour-dots, .tour.modal-up .tour-action, .tour.modal-up .tour-back { display: none; }
+.tour.modal-up .tour-card h2 { font-size: 16px; margin: 4px 0 6px; }
+.tour.modal-up .tour-nav button { min-height: 36px; }
+
+/* New guest button (event mode) */
+.guest-btn { background: #0f5c3a; color: #fff; border-color: #0f5c3a; }
+.guest-btn:hover { background: #0b4a2f; border-color: #0b4a2f; }

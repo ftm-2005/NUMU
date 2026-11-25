@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from api.qse_api import get_stock_price
 from agents.research_agent import research_company
+from api.serpapi_api import NewsSearchError
 
 router = APIRouter(
     prefix="/api/research",
@@ -16,7 +17,7 @@ class ResearchRequest(BaseModel):
 
 
 @router.post("/company")
-def research_stock(request: ResearchRequest):
+def research_stock(request: ResearchRequest, authorization: str | None = Header(default=None)):
     symbol = request.symbol.strip().upper()
 
     stock = get_stock_price(symbol)
@@ -39,11 +40,19 @@ def research_stock(request: ResearchRequest):
             )
         )
 
+        # Keep it on the pinned agent so it is still there next visit.
+        from api.agent_routes import save_research
+        save_research(authorization, symbol, report)
+
         return {
             "symbol": symbol,
             "company": stock["company"],
             "report": report
         }
+
+    except NewsSearchError as e:
+        print("[RESEARCH] news search failed:", e)
+        raise HTTPException(status_code=503, detail=str(e)) from e
 
     except Exception as e:
         import traceback

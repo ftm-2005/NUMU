@@ -56,6 +56,18 @@ import { renderPortfolio } from "./portfolio.js";
 import { renderLiveCompete, renderLiveReasonForm, challengeStocks, dayLabel } from "./compete-live.js";
 
 const STORAGE_KEY = 'namaa-orange-v1';
+/* Event mode (table laptops and iPads): open the site once with ?event=1 to turn it on,
+ * ?event=0 to turn it off. Shows a "New guest" button, and guests' progress stays on the
+ * device instead of being saved to the logged-in team account. */
+const EVENT_KEY = 'numu-event-mode';
+const eventMode = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('event');
+    if (q === '1') localStorage.setItem(EVENT_KEY, '1');
+    if (q === '0') localStorage.removeItem(EVENT_KEY);
+    return localStorage.getItem(EVENT_KEY) === '1';
+  } catch { return false; }
+})();
 const PROFILE_KEY = 'namaa-engagement-v1';
 const SESSION_KEY = 'namaa-session-v2';
 
@@ -326,7 +338,7 @@ function cleanState(saved) {
 function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); localStorage.setItem(PROFILE_KEY, JSON.stringify(engagement)); }
   catch { toast('Browser storage is off, so progress lasts for this visit only.'); }
-  if (liveAccounts && progressSynced && hasSession()) {
+  if (liveAccounts && progressSynced && hasSession() && !eventMode) {
     clearTimeout(progressTimer);
     progressTimer = setTimeout(pushProgress, 1200);
   }
@@ -343,7 +355,7 @@ function pushProgress() {
 }
 /** After logging in: load the account's saved progress, or save this browser's progress to it. */
 async function syncProgress(user, attempt = 0) {
-  if (!user?.id) return;
+  if (!user?.id || eventMode) return;
   progressSynced = false;
   try {
     const { progress: saved } = await getMyProgress();
@@ -504,7 +516,7 @@ function render() {
       <p class="side-note">${icon('globe', 14)} Qatar Stock Exchange</p></div></aside>
     <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home" aria-label="NUMU home">${logo()}
       </a>
-      <div class="top-actions">${presencePill()}<button class="tour-btn" data-action="tour" aria-label="Start the tutorial">${icon('route', 18)}<span>Tutorial</span></button><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
+      <div class="top-actions">${presencePill()}${eventMode ? `<button class="tour-btn guest-btn" data-action="new-guest" aria-label="Start fresh for a new guest">${icon('refresh', 18)}<span>New guest</span></button>` : ''}<button class="tour-btn" data-action="tour" aria-label="Start the tutorial">${icon('route', 18)}<span>Tutorial</span></button><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
       <main id="main" tabindex="-1" class="page page-${r}">${page}</main>
       <footer class="foot">${liveAccounts ? 'NUMU is a learning demo. Sample prices, no real trading.' : 'NUMU is a learning demo. Sample prices, fictional players, no real trading.'}</footer></div>
     <nav class="bottom-nav" aria-label="Main">${links(true)}</nav></div>`;
@@ -515,6 +527,23 @@ function render() {
     attachCommunity(document.getElementById('community-slot'), { me: { id: u?.id, name: u?.name || engagement.name }, toast, onUnread: setUnread });
   }
   maybeAutoTour();
+}
+
+/** Event mode: wipe this device's progress and start the tour for the next guest.
+ *  The team account stays logged in; its saved progress is never touched. */
+function newGuest() {
+  if (!confirm('Start fresh for the next guest? This clears the progress on this device.')) return;
+  if (overlay.innerHTML) closeModal();
+  leaveTutor(); leaveEscape(); leaveCommunity();
+  state = defaultState();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    ['numu-tour-done', 'numu-community-channel'].forEach(k => localStorage.removeItem(k));
+  } catch {}
+  location.hash = 'home';
+  render();
+  toast('Ready for a new guest.');
+  setTimeout(() => startTour(), 300);
 }
 
 /** Start the tutorial by itself the first time someone reaches the app in this browser,
@@ -902,6 +931,7 @@ document.addEventListener('click', async e => {
   else if (a === 'create-league') openModal('Create a league', `<form id="league-form"><label for="league-name">League name</label><input id="league-name" name="name" maxlength="32" placeholder="e.g. Office League" autocomplete="off"><p class="form-error" id="league-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Create league</button></form><p class="fine">You’ll get a code to share with friends.</p>`);
   else if (a === 'join-league') openModal('Join a league', `<form id="join-form"><label for="join-code">Invite code</label><input id="join-code" name="code" maxlength="6" placeholder="DOHA24" autocomplete="off" style="text-transform:uppercase"><p class="form-error" id="join-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Join league</button></form>${liveAccounts ? '<p class="fine">Ask the person who made the league for its 6-character code.</p>' : '<p class="fine">Demo tip: try DOHA24.</p>'}`);
   else if (a === 'tour') { if (overlay.innerHTML) closeModal(); startTour(); }
+  else if (a === 'new-guest') newGuest();
   else if (a === 'profile') openModal('Your profile', renderProfile(engagement, progress(), getCollectibleBadges(state)), 'profile-modal');
   else if (a === 'notifications') openModal('Notifications', renderNotifications(engagement));
   else if (a === 'toggle-digest') { const k = b.dataset.kind === 'morning' ? 'morningEnabled' : 'eveningEnabled'; engagement[k] = !engagement[k]; persist(); b.setAttribute('aria-checked', String(engagement[k])); }
@@ -969,6 +999,7 @@ document.addEventListener('submit', async e => {
 
       wallet = result.portfolio;
       walletError = '';
+      dispatchEvent(new CustomEvent('numu:trade', { detail: { side, symbol, quantity } }));
       state.simulatedTradeCount = (state.simulatedTradeCount || 0) + 1;
       persist();
 

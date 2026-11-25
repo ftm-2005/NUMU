@@ -3,9 +3,13 @@ import serpapi
 from config import SERPAPI_KEY
 
 
+class NewsSearchError(RuntimeError):
+    """The news search could not run at all. The message is safe to show to users."""
+
+
 def search_news(query: str, limit: int = 5):
     if not SERPAPI_KEY:
-        raise RuntimeError("SerpAPI is not configured")
+        raise NewsSearchError("News search isn't set up on the server yet (SERPAPI_KEY is missing).")
 
     client = serpapi.Client(api_key=SERPAPI_KEY)
 
@@ -76,8 +80,17 @@ def search_multiple_topics(queries: list[str]):
     all_articles = []
     seen_links = set()
 
+    failures = []
+
     for query in queries[:5]:
-        articles = search_news(query)
+        try:
+            articles = search_news(query)
+        except NewsSearchError:
+            raise
+        except Exception as exc:          # one failed search shouldn't sink the report
+            print(f"[SEARCH FAILED] {query}: {exc}")
+            failures.append(exc)
+            continue
 
         for article in articles:
             url = article.get("url")
@@ -87,5 +100,13 @@ def search_multiple_topics(queries: list[str]):
 
             seen_links.add(url)
             all_articles.append(article)
+
+    if not all_articles and failures and len(failures) == len(queries[:5]):
+        text = str(failures[-1]).lower()
+        if any(w in text for w in ("401", "unauthorized", "invalid api key")):
+            raise NewsSearchError("News search was refused: the SERPAPI_KEY on the server is not valid.")
+        if any(w in text for w in ("429", "run out", "limit", "quota")):
+            raise NewsSearchError("News search has used up its monthly searches. Try again later.")
+        raise NewsSearchError("News search isn't responding right now. Try again in a minute.")
 
     return all_articles
