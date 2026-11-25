@@ -502,7 +502,10 @@ function render() {
           selectedPinnedSymbol,
           pinnedChats,
           pinnedAgentsLoading,
-          pinnedAgentsError
+          pinnedAgentsError,
+          stockResearch,
+          researchLoading,
+          researchErrors
         )
     : liveAccounts ? renderLiveLeaderboard(liveBoard, ui)
     : renderLeaderboard(state, p, ui, you(p));

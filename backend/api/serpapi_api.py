@@ -1,6 +1,9 @@
 
+import json
+import re
+
 import serpapi
-from config import SERPAPI_KEY
+from config import OPENAI_API_KEY, OPENAI_MODEL, SERPAPI_KEY
 
 
 class NewsSearchError(RuntimeError):
@@ -76,7 +79,68 @@ def search_news(query: str, limit: int = 5):
     return articles
 
 
+def _openai_news_search(queries, limit=10):
+    """News search without SerpAPI: OpenAI's built-in web search finds recent articles.
+    Links it makes up are dropped later, when prepare_sources downloads each page."""
+    from openai import OpenAI
+
+    client = OpenAI(api_key=OPENAI_API_KEY)
+    listed = "\n".join(f"- {q}" for q in queries[:5])
+    prompt = (
+        "Search the web for recent news articles (ideally from the last 30 days) for these topics:\n"
+        f"{listed}\n\n"
+        f"Return up to {limit} real articles you actually found, as JSON only, no other text:\n"
+        '{"articles": [{"title": "...", "url": "https://...", "publisher": "...", '
+        '"published_at": "YYYY-MM-DD", "snippet": "one sentence", "query": "the topic it answers"}]}\n'
+        "Use the article's own https link, not a search page. Skip anything you can't date."
+    )
+    response = None
+    last_error = None
+    for tool in ("web_search", "web_search_preview"):
+        try:
+            response = client.responses.create(
+                model=OPENAI_MODEL, tools=[{"type": tool}], input=prompt, store=False
+            )
+            break
+        except Exception as exc:          # older models only know web_search_preview
+            last_error = exc
+    if response is None:
+        raise NewsSearchError("News search isn't responding right now. Try again in a minute.") from last_error
+
+    text = response.output_text or ""
+    match = re.search(r"\{.*\}", text, re.S)
+    try:
+        items = json.loads(match.group(0)).get("articles", []) if match else []
+    except ValueError:
+        items = []
+
+    articles = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or "").split("?utm_")[0]
+        title = str(item.get("title") or "").strip()
+        if not title or not url.startswith("https://"):
+            continue
+        articles.append({
+            "title": title,
+            "source": item.get("publisher"),
+            "publisher": item.get("publisher"),
+            "url": url,
+            "published_at": item.get("published_at"),
+            "snippet": item.get("snippet") or "",
+            "query": item.get("query") or "",
+        })
+    print(f"[OPENAI SEARCH] {len(articles)} articles")
+    return articles[:limit]
+
+
 def search_multiple_topics(queries: list[str]):
+    if not SERPAPI_KEY:
+        if OPENAI_API_KEY and OPENAI_MODEL:
+            return _openai_news_search(queries)
+        raise NewsSearchError("News search isn't set up on the server yet (SERPAPI_KEY is missing).")
+
     all_articles = []
     seen_links = set()
 
