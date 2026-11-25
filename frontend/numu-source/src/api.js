@@ -314,6 +314,10 @@ export function communityPoll(channel = null) {
   return apiRequest(`/community/poll${channel ? `?channel=${encodeURIComponent(channel)}` : ""}`);
 }
 
+export function getPresence() {
+  return apiRequest("/presence");
+}
+
 export function communityUnread() {
   return apiRequest("/community/unread");
 }

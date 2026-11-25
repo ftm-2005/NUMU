@@ -228,3 +228,13 @@
 @media (hover: none) { .cm-msg.is-active .cm-tools { display: flex !important; } .cm-msg.is-active { background: var(--bg); } }
 
 #community-root [hidden] { display: none !important; }
+
+/* Live "online now" counter in the top bar */
+.online-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; background: #E3F4EC; color: #0B7A53; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.online-pill strong { font-weight: 800; }
+.online-pill span { font-weight: 600; }
+.online-pill i { width: 8px; height: 8px; border-radius: 50%; background: #1fb36b; box-shadow: 0 0 0 0 rgba(31,179,107,.6); animation: online-pulse 2s infinite; }
+.online-pill:hover { background: #d2eedf; }
+@keyframes online-pulse { 0% { box-shadow: 0 0 0 0 rgba(31,179,107,.55); } 70% { box-shadow: 0 0 0 7px rgba(31,179,107,0); } 100% { box-shadow: 0 0 0 0 rgba(31,179,107,0); } }
+@media (max-width: 520px) { .online-pill { height: 34px; padding: 0 9px; font-size: 13px; gap: 4px; } .online-pill span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .online-pill i { animation: none; } }

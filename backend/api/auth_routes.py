@@ -96,16 +96,34 @@ def status():
     return {"enabled": supabase_api.is_configured()}
 
 
+def join_board(session):
+    """Give a new or returning player a leaderboard row straight away, at 0 points,
+    so teammates see them before they finish a lesson. Never blocks logging in."""
+    user = (session or {}).get("user") or {}
+    if not user.get("id"):
+        return session
+    name = (user.get("name") or (user.get("email") or "Investor").split("@")[0])[:40]
+    try:
+        from datetime import datetime, timezone
+        supabase_api.get_client().table("player_stats").upsert(
+            {"user_id": user["id"], "name": name, "last_seen": datetime.now(timezone.utc).isoformat()},
+            on_conflict="user_id",
+        ).execute()
+    except Exception:
+        pass
+    return session
+
+
 @router.post("/signup")
 def signup(request: SignupRequest):
     require_configured()
 
     try:
-        return supabase_api.sign_up(
+        return join_board(supabase_api.sign_up(
             request.name.strip(),
             request.email.strip().lower(),
             request.password,
-        )
+        ))
     except AuthError as exc:
         raise auth_failure(exc)
 
@@ -115,10 +133,10 @@ def login(request: LoginRequest):
     require_configured()
 
     try:
-        return supabase_api.sign_in(
+        return join_board(supabase_api.sign_in(
             request.email.strip().lower(),
             request.password,
-        )
+        ))
     except AuthError as exc:
         if "invalid login credentials" in exc.message.lower():
             raise HTTPException(

@@ -1,0 +1,38 @@
+/* Guided tutorial (tour.js) */
+.tour { position: fixed; inset: 0; z-index: 1000; }
+.tour[hidden] { display: none; }
+.tour-shade { position: absolute; inset: 0; background: transparent; cursor: not-allowed; }
+.tour.is-center .tour-shade { background: rgba(8, 28, 20, .62); }
+.tour-spot {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 4px #f1c24b, 0 0 0 9999px rgba(8, 28, 20, .62);
+  transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+}
+.tour-spot[hidden] { display: none; }
+.tour-card {
+  position: fixed; width: min(360px, calc(100vw - 24px)); padding: 18px 18px 14px;
+  background: #fff; color: #12352A; border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .28); font-family: var(--body, system-ui, sans-serif);
+  transition: left .25s ease, top .25s ease;
+}
+.tour-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tour-count { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #1E7A48; }
+.tour-skip { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 13px; color: #56675F; text-decoration: underline; cursor: pointer; }
+.tour-card h2 { margin: 8px 0 6px; font-family: var(--display, inherit); font-size: 22px; line-height: 1.2; }
+.tour-body { margin: 0; font-size: 15px; line-height: 1.5; color: #2b4a3f; }
+.tour-dots { display: flex; gap: 4px; margin: 14px 0 12px; }
+.tour-dots i { flex: 1; height: 4px; border-radius: 4px; background: #DCE5DF; }
+.tour-dots i.on { background: #3FAE5F; }
+.tour-nav { display: flex; justify-content: flex-end; gap: 8px; }
+.tour-nav button { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; }
+.tour-back { background: #fff; border: 1px solid #DCE5DF; color: #12352A; }
+.tour-back[hidden] { display: none; }
+.tour-next { background: #0f5c3a; border: 0; color: #fff; }
+.tour-next:focus-visible, .tour-back:focus-visible, .tour-skip:focus-visible { outline: 3px solid #f1c24b; outline-offset: 2px; }
+html.tour-on, html.tour-on body { overflow: hidden; }
+
+/* The Tutorial button in the top bar */
+.tour-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line, #DCE5DF); background: var(--panel, #fff); color: var(--ink, #12352A); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tour-btn:hover { border-color: #3FAE5F; }
+@media (max-width: 520px) { .tour-btn { height: 34px; padding: 0 10px; font-size: 13px; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }

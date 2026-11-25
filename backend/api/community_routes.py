@@ -462,6 +462,25 @@ def unread(authorization: str | None = Header(default=None)):
     return {"unread": sum(r["unread"] for r in rows)}
 
 
+@router.get("/presence")
+def presence(authorization: str | None = Header(default=None)):
+    """Mark this player online and say who else is on NUMU right now (seen in the last 2 minutes)."""
+    user = me(authorization)
+    since = (datetime.now(timezone.utc) - ONLINE_FOR).isoformat()
+    try:
+        touch(user)
+        rows = (db().table("player_stats").select("user_id, name")
+                .gte("last_seen", since).order("last_seen", desc=True).limit(50).execute().data)
+        total = db().table("player_stats").select("user_id", count="exact").limit(1).execute().count or 0
+    except APIError as exc:
+        raise not_set_up(exc)
+    return {
+        "online": len(rows),
+        "players": total,
+        "names": [{"id": r["user_id"], "name": r["name"], "you": r["user_id"] == user["id"]} for r in rows[:12]],
+    }
+
+
 @router.get("/community/channels/{channel_id}/older")
 def older(channel_id: str, before: int = Query(ge=1), authorization: str | None = Header(default=None)):
     user = me(authorization)

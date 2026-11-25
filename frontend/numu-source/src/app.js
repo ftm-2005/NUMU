@@ -42,7 +42,9 @@ import {
   createLeague as createLiveLeague,
   joinLeague as joinLiveLeague,
   leaveLeague as leaveLiveLeague,
+  getPresence,
 } from "./api.js";
+import { startTour, isTourActive, tourDone } from './tour.js';
 import { renderCommunity, attachCommunity, leaveCommunity, fetchUnread } from "./community.js";
 import { renderLiveLeaderboard, homeBoardRows } from "./live-board.js";
 import { renderHomeMarket } from "./home-market.js";
@@ -349,8 +351,10 @@ async function syncProgress(user, attempt = 0) {
     try { owner = localStorage.getItem(OWNER_KEY); } catch {}
     if (saved && Array.isArray(saved.events)) {
       state = cleanState(saved);              // the account is the source of truth
-    } else if (owner && owner !== user.id) {
-      state = defaultState();                 // someone else's progress is in this browser: start fresh
+    } else if (owner !== user.id) {
+      // New account, and this browser's progress was made by a guest or someone else:
+      // start at 0 so every point on the real leaderboard was earned on this account.
+      state = defaultState();
     }
     try { localStorage.setItem(OWNER_KEY, user.id); } catch {}
     progressSynced = true;
@@ -403,6 +407,25 @@ function setUnread(n) {
 setInterval(() => {
   if (liveAccounts && session === 'app' && hasSession() && route() !== 'community' && !document.hidden) fetchUnread().then(setUnread);
 }, 30000);
+
+/* ---------- Live "online now" counter (accounts seen in the last 2 minutes) ---------- */
+let presence = null;
+function presencePill() {
+  if (!liveAccounts || !presence) return '';
+  const names = presence.names.map(n => n.you ? `${n.name} (you)` : n.name).join(', ');
+  const more = presence.online > presence.names.length ? ` and ${presence.online - presence.names.length} more` : '';
+  return `<a href="#community" class="online-pill" title="Online now: ${esc(names + more)}" aria-label="${presence.online} ${presence.online === 1 ? 'person' : 'people'} online now. ${presence.players} players on NUMU."><i aria-hidden="true"></i><strong>${presence.online}</strong><span>online</span></a>`;
+}
+async function loadPresence() {
+  if (!liveAccounts || session !== 'app' || !hasSession() || document.hidden) return;
+  try { presence = await getPresence(); } catch { return; }
+  const slot = document.querySelector('.top-actions');
+  if (!slot) return;
+  slot.querySelector('.online-pill')?.remove();
+  slot.insertAdjacentHTML('afterbegin', presencePill());
+}
+setInterval(loadPresence, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPresence(); });
 function route() { const r = location.hash.slice(1); return routes.includes(r) ? r : 'home'; }
 const progress = () => getProgress(state);
 const you = p => ({ name: engagement.name, xp: p.xp, lessons: p.completedCount, week: p.week, season: p.season });
@@ -481,7 +504,7 @@ function render() {
       <p class="side-note">${icon('globe', 14)} Qatar Stock Exchange</p></div></aside>
     <div class="main-col"><header class="topbar"><a class="mobile-brand" href="#home" aria-label="NUMU home">${logo()}
       </a>
-      <div class="top-actions"><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
+      <div class="top-actions">${presencePill()}<button class="tour-btn" data-action="tour" aria-label="Start the tutorial">${icon('route', 18)}<span>Tutorial</span></button><span class="streak" title="Day streak">${icon('flame', 18)} ${p.streak}</span><button class="icon-btn" data-action="notifications" aria-label="Notifications">${icon('bell', 20)}</button><button class="avatar" data-action="profile" aria-label="Your profile">${esc(initials(engagement.name))}</button></div></header>
       <main id="main" tabindex="-1" class="page page-${r}">${page}</main>
       <footer class="foot">${liveAccounts ? 'NUMU is a learning demo. Sample prices, no real trading.' : 'NUMU is a learning demo. Sample prices, fictional players, no real trading.'}</footer></div>
     <nav class="bottom-nav" aria-label="Main">${links(true)}</nav></div>`;
@@ -491,6 +514,18 @@ function render() {
     const u = sessionUser();
     attachCommunity(document.getElementById('community-slot'), { me: { id: u?.id, name: u?.name || engagement.name }, toast, onUnread: setUnread });
   }
+  maybeAutoTour();
+}
+
+/** Start the tutorial by itself the first time someone reaches the app in this browser,
+ *  or every time with ?tour=1 in the address (for guest laptops and iPads at events). */
+let tourChecked = false;
+function maybeAutoTour() {
+  if (tourChecked || isTourActive() || (liveAccounts && !hasSession())) return;
+  tourChecked = true;
+  let forced = false;
+  try { forced = new URLSearchParams(location.search).get('tour') === '1'; } catch {}
+  if (forced || !tourDone()) setTimeout(() => { if (session === 'app' && !isTourActive()) startTour(); }, 700);
 }
 
 /** Escape room finished: points (only when beaten on the clock), best time, badge. */
@@ -866,6 +901,7 @@ document.addEventListener('click', async e => {
   else if (a === 'copy-code') { navigator.clipboard?.writeText(id).then(() => toast(`Copied ${id}`), () => toast(`Code: ${id}`)); }
   else if (a === 'create-league') openModal('Create a league', `<form id="league-form"><label for="league-name">League name</label><input id="league-name" name="name" maxlength="32" placeholder="e.g. Office League" autocomplete="off"><p class="form-error" id="league-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Create league</button></form><p class="fine">You’ll get a code to share with friends.</p>`);
   else if (a === 'join-league') openModal('Join a league', `<form id="join-form"><label for="join-code">Invite code</label><input id="join-code" name="code" maxlength="6" placeholder="DOHA24" autocomplete="off" style="text-transform:uppercase"><p class="form-error" id="join-error" role="alert"></p><button class="btn btn-primary wide" type="submit">Join league</button></form>${liveAccounts ? '<p class="fine">Ask the person who made the league for its 6-character code.</p>' : '<p class="fine">Demo tip: try DOHA24.</p>'}`);
+  else if (a === 'tour') { if (overlay.innerHTML) closeModal(); startTour(); }
   else if (a === 'profile') openModal('Your profile', renderProfile(engagement, progress(), getCollectibleBadges(state)), 'profile-modal');
   else if (a === 'notifications') openModal('Notifications', renderNotifications(engagement));
   else if (a === 'toggle-digest') { const k = b.dataset.kind === 'morning' ? 'morningEnabled' : 'eveningEnabled'; engagement[k] = !engagement[k]; persist(); b.setAttribute('aria-checked', String(engagement[k])); }
@@ -1151,6 +1187,7 @@ document.addEventListener('submit', async e => {
       syncProgress(accountUser);
       loadBoard();
       fetchUnread().then(setUnread);
+      loadPresence();
     }
     loadPinnedAgents();
     if (["home", "markets"].includes(route())) {
@@ -1408,6 +1445,7 @@ accountsAreEnabled().then(enabled => {
     syncProgress(sessionUser());
     loadBoard();
     fetchUnread().then(setUnread);
+      loadPresence();
   }
 });
 
