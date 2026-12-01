@@ -1,10 +1,10 @@
 import { getCollectibleBadges } from './badge-collection.js';
-import { renderShop, shopBalance, buyShopItem, equipShopItem, unequipShopCategory, applyShopCosmetics, shopTitle } from './shop.js';
+import { renderShop, shopBalance, buyShopItem, equipShopItem, unequipShopCategory, applyShopCosmetics, shopTitle, giftShopItem, shopItem } from './shop.js';
 import {
   renderHomeAgentSummary,
   renderPinnedAgents
 } from "./pinned-agents.js";
-import { stocks, lessons, units, defaultLeagues, joinableLeagues, rules } from './data.js';
+import { stocks, lessons, units, defaultLeagues, joinableLeagues, rules, levels } from './data.js';
 import { cleanCompleted, isChallengeUnlocked, playRound, validatePicks, earnedBadges, qatarDateKey, nextLockTime, formatCountdown, makeInviteCode, validateLeagueName, filterStocks, gradeQuiz } from './model.js';
 import { sanitizeEngagement, getProgress, getQatarGreeting, validateAuth, nameFromEmail } from './engagement.js';
 import { icon, logo } from './icons.js';
@@ -100,7 +100,7 @@ const nav = [
 ];
 
 const freshChallenge = (round, completed) => ({ round, mode: isChallengeUnlocked(completed) ? 'ranked' : 'practice', picks: [], reasons: {}, status: 'open', result: null, reviewed: false });
-const defaultState = () => ({ completedLessons: [], perfectLessons: [], activityDays: [], events: [], history: [], leagues: structuredClone(defaultLeagues), challenge: freshChallenge(1, []) });
+const defaultState = () => ({ completedLessons: [], perfectLessons: [], activityDays: [], events: [], history: [], leagues: structuredClone(defaultLeagues), challenge: freshChallenge(1, []), levelSeen: 1 });
 
 let state = loadState();
 let wallet = null;
@@ -157,6 +157,19 @@ async function generateStockResearch(symbol) {
 }
 
 
+// Agents write their own reports: every morning on the server (morning-reports.yml),
+// and right away for a newly pinned stock that has no report yet. No button needed.
+const autoResearched = new Set();
+function autoResearch() {
+  if (session !== 'app') return;
+  for (const agent of pinnedAgents) {
+    const s = agent.symbol;
+    if (agent.latest_report || stockResearch[s] || researchLoading[s] || autoResearched.has(s)) continue;
+    autoResearched.add(s);
+    generateStockResearch(s);
+  }
+}
+
 async function loadPinnedAgents() {
   pinnedAgentsLoading = true;
   pinnedAgentsError = "";
@@ -180,6 +193,7 @@ async function loadPinnedAgents() {
   } finally {
     pinnedAgentsLoading = false;
   }
+  autoResearch();
 
   if (
     session === "app" &&
@@ -332,15 +346,18 @@ function cleanState(saved) {
     s.perfectLessons = cleanCompleted(s.perfectLessons);
     for (const k of ['activityDays', 'events', 'history', 'leagues']) if (!Array.isArray(s[k])) s[k] = base[k];
     if (!s.challenge || !Array.isArray(s.challenge.picks)) s.challenge = base.challenge;
+    // Saved before level-up rewards existed: start counting from the current level.
+    if (!Number.isInteger(s.levelSeen) || s.levelSeen < 1) s.levelSeen = getProgress(s).level.number;
     return s;
   } catch { return base; }
 }
 function persist() {
+  checkLevelUp();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); localStorage.setItem(PROFILE_KEY, JSON.stringify(engagement)); }
   catch { toast('Browser storage is off, so progress lasts for this visit only.'); }
   if (liveAccounts && progressSynced && hasSession() && !eventMode) {
     clearTimeout(progressTimer);
-    progressTimer = setTimeout(pushProgress, 1200);
+    progressTimer = setTimeout(pushProgress, 300);
   }
 }
 
@@ -350,7 +367,7 @@ let progressSynced = false, progressTimer = null;
 function pushProgress() {
   const p = progress();
   return saveMyProgress(state, { xp: p.xp, lessons: p.completedCount, streak: p.streak, level: p.level.name })
-    .then(() => { if (route() === 'leaderboard' || route() === 'home') loadBoard(true); })
+    .then(() => { if (route() === 'leaderboard' || route() === 'home') loadBoard(true); else homeBoard.stale = true; })
     .catch(() => {});
 }
 /** After logging in: load the account's saved progress, or save this browser's progress to it. */
@@ -389,7 +406,7 @@ async function loadBoard(quiet = false) {
   if (r === 'home') {
     if (homeBoard.loading) return;
     homeBoard.loading = true;
-    try { homeBoard.data = await getLeaderboard('week'); } catch {} finally { homeBoard.loading = false; }
+    try { homeBoard.data = await getLeaderboard('week'); homeBoard.stale = false; } catch {} finally { homeBoard.loading = false; }
     if (route() === 'home') render();
     return;
   }
@@ -408,6 +425,26 @@ async function loadBoard(quiet = false) {
   } finally { liveBoard.loading = false; }
   if (route() === 'leaderboard') render();
 }
+/** Your own row uses the points on this device, so it moves the moment you earn them. */
+function withMyPoints(data, period) {
+  if (!data?.rows?.length || !progressSynced || eventMode) return data;
+  const p = progress();
+  const mine = period === 'season' ? p.season : p.week;
+  let changed = false;
+  const rows = data.rows.map(r => {
+    if (!r.is_you || (r.points === mine && r.lessons === p.completedCount)) return r;
+    changed = true;
+    return { ...r, points: mine, lessons: p.completedCount, streak: p.streak, level: p.level.name, xp: p.xp, online: true };
+  });
+  if (!changed) return data;
+  rows.sort((a, b) => b.points - a.points || b.xp - a.xp);
+  return { ...data, rows: rows.map((r, i) => ({ ...r, rank: i + 1 })) };
+}
+// Other players' points: refresh every 15 seconds while the board is on screen.
+setInterval(() => {
+  if (liveAccounts && session === 'app' && hasSession() && !document.hidden && ['home', 'leaderboard'].includes(route())) loadBoard(true);
+}, 15000);
+
 function setUnread(n) {
   if (n == null || n === communityUnread) return;
   communityUnread = n;
@@ -444,6 +481,47 @@ const you = p => ({ name: engagement.name, xp: p.xp, lessons: p.completedCount, 
 function markActive() { const d = qatarDateKey(); if (!state.activityDays.includes(d)) state.activityDays.push(d); }
 function award(type, label, points) { if (points > 0) state.events.push({ type, label, points, at: new Date().toISOString() }); }
 
+/* ---------- Level up: pop-up + prize (bonus points and a free shop reward) ---------- */
+const LEVEL_REWARDS = {
+  2: { bonus: 25, item: 'sprout-frame' },
+  3: { bonus: 50, item: 'explorer-title' },
+  4: { bonus: 75, item: 'mint-theme' },
+  5: { bonus: 100, item: 'gold-frame' },
+};
+let levelUps = [];
+function checkLevelUp() {
+  const level = getProgress(state).level;
+  if (!Number.isInteger(state.levelSeen) || state.levelSeen < 1) state.levelSeen = level.number;
+  if (level.number <= state.levelSeen) return;
+  for (let n = state.levelSeen + 1; n <= level.number; n++) {
+    const reward = LEVEL_REWARDS[n] || { bonus: 25 * n };
+    award('level-up', `Reached level ${n}: ${levels[n - 1].name}`, reward.bonus);
+    const gift = reward.item && giftShopItem(state, reward.item) ? shopItem(reward.item) : null;
+    levelUps.push({ number: n, name: levels[n - 1].name, bonus: reward.bonus, gift, next: levels[n] || null });
+  }
+  state.levelSeen = level.number;
+}
+function showLevelUp() {
+  if (!levelUps.length || session !== 'app' || overlay.innerHTML || isTourActive()) return;
+  const up = levelUps.shift();
+  const pieces = Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 9) * 0.12}s;--h:${[152, 42, 200, 340, 28, 268][i % 6]}"></i>`).join('');
+  openModal(`Level ${up.number} unlocked!`, `<div class="levelup">
+    <div class="levelup-confetti" aria-hidden="true">${pieces}</div>
+    <div class="levelup-badge" aria-hidden="true"><span>${up.number}</span></div>
+    <p class="levelup-kicker">You're now</p>
+    <h3 class="levelup-name">${esc(up.name)}</h3>
+    <p class="levelup-lede">Your lessons paid off. Here's your prize:</p>
+    <ul class="levelup-prizes">
+      <li><span aria-hidden="true">✦</span><div><strong>+${up.bonus} bonus Season points</strong><small>Already on the leaderboard and in your Rewards shop.</small></div></li>
+      ${up.gift ? `<li><span aria-hidden="true">${up.gift.icon}</span><div><strong>Free reward: ${esc(up.gift.name)}</strong><small>${esc(up.gift.detail)}</small></div></li>` : ''}
+    </ul>
+    ${up.next ? `<p class="levelup-next">Next level: <strong>${esc(up.next.name)}</strong> at ${up.next.min} XP.</p>` : '<p class="levelup-next">That is the top level. You are a NUMU Mentor!</p>'}
+    <div class="levelup-actions">
+      ${up.gift ? `<button class="btn btn-primary" data-action="levelup-equip" data-id="${up.gift.id}">Use my ${esc(up.gift.name)}</button>` : ''}
+      <button class="btn ${up.gift ? 'btn-ghost' : 'btn-primary'}" data-action="close-modal">Keep going</button>
+    </div></div>`, 'levelup-modal');
+}
+
 function renderLiveCompeteView(p) {
   const unitStart = p.units[0];
   const gate = !p.challengeUnlocked
@@ -476,7 +554,7 @@ function render() {
         name: engagement.name,
         greeting: getQatarGreeting(),
         you: you(p),
-        liveRows: liveAccounts ? homeBoardRows(homeBoard) : null,
+        liveRows: liveAccounts ? homeBoardRows({ data: withMyPoints(homeBoard.data, 'week') }) : null,
         liveLoading: liveAccounts && !homeBoard.data
       }) +
       renderHomeAgentSummary(
@@ -507,7 +585,7 @@ function render() {
           researchLoading,
           researchErrors
         )
-    : liveAccounts ? renderLiveLeaderboard(liveBoard, ui)
+    : liveAccounts ? renderLiveLeaderboard({ ...liveBoard, data: withMyPoints(liveBoard.data, ui.period) }, ui)
     : renderLeaderboard(state, p, ui, you(p));
   const links = mobile => nav.filter(([id]) => !(mobile && id === 'tutor')).map(([id, label, ic]) => `<a href="#${id}" class="nav-link ${r === id ? 'is-active' : ''}" ${r === id ? 'aria-current="page"' : ''}>${icon(ic, mobile ? 22 : 20)}<span>${mobile && id === 'escape' ? 'Escape' : label}</span>${id === 'compete' && !p.challengeUnlocked && !mobile ? icon('lock', 14) : ''}${id === 'community' && communityUnread ? `<span class="nav-badge" aria-label="${communityUnread} unread">${communityUnread > 99 ? '99+' : communityUnread}</span>` : ''}</a>`).join('');
   root.innerHTML = `<div class="shell">
@@ -530,6 +608,7 @@ function render() {
     attachCommunity(document.getElementById('community-slot'), { me: { id: u?.id, name: u?.name || engagement.name }, toast, onUnread: setUnread });
   }
   maybeAutoTour();
+  if (levelUps.length) setTimeout(showLevelUp, 400);
 }
 
 /** Event mode: wipe this device's progress and start the tour for the next guest.
@@ -590,6 +669,7 @@ function openModal(title, html, cls = '') {
 function closeModal() {
   overlay.innerHTML = ''; player = null; document.body.classList.remove('modal-open'); root.inert = false;
   if (modalTrigger?.isConnected) modalTrigger.focus(); else document.querySelector('#main')?.focus({ preventScroll: true });
+  if (levelUps.length) setTimeout(showLevelUp, 250);
 }
 function openLesson(id) {
   const l = lessons.find(x => x.id === id);
@@ -748,6 +828,7 @@ document.addEventListener('click', async e => {
     return;
   }
   else if (a === 'close-modal') closeModal();
+  else if (a === 'levelup-equip') { const r = equipShopItem(state, id); persist(); closeModal(); render(); toast(r.message); }
   else if (a === 'goto') { closeModal(); location.hash = id; }
   else if (a === 'open-lesson') openLesson(id);
   else if (a === 'tutor-topic') { setTutorTopic(id); closeModal(); location.hash = 'tutor'; }
@@ -771,13 +852,14 @@ document.addEventListener('click', async e => {
         toast(`${symbol} agent unpinned.`);
       } else {
         await pinStock(symbol);
-        toast(`${symbol} AI agent pinned!`);
+        toast(`${symbol} agent pinned. It's writing its first report now.`);
       }
 
       const result = await getPinnedAgents();
       pinnedAgents = result.agents;
 
       render();
+      autoResearch();
 
     } catch (error) {
       b.disabled = false;

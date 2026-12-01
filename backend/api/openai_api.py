@@ -39,6 +39,25 @@ concepts, not make investment decisions for them.
 """
 
 
+def ai_error_message(exc, fallback):
+    """A short, safe reason an AI call failed, so the site shows what to fix
+    (never the key itself)."""
+    text = f"{type(exc).__name__} {getattr(exc, 'code', '') or ''} {exc}".lower()
+    if "not configured" in text:
+        return f"{fallback} (OPENAI_API_KEY or OPENAI_MODEL is missing on the server)."
+    if "insufficient_quota" in text or "exceeded your current quota" in text or "billing" in text:
+        return f"{fallback} (the OpenAI account is out of credit)."
+    if "invalid_api_key" in text or "incorrect api key" in text or "authenticationerror" in text or " 401" in text:
+        return f"{fallback} (the OPENAI_API_KEY on the server is not valid)."
+    if "model_not_found" in text or "does not exist" in text or ("model" in text and "notfound" in text):
+        return f"{fallback} (the OPENAI_MODEL name on the server isn't a model this key can use)."
+    if "ratelimit" in text or " 429" in text:
+        return f"{fallback} (OpenAI is busy. Try again in a minute)."
+    if "timeout" in text or "connection" in text:
+        return f"{fallback} (couldn't reach OpenAI. Try again in a minute)."
+    return f"{fallback}."
+
+
 def get_client():
     if not OPENAI_API_KEY or not OPENAI_MODEL:
         raise RuntimeError("OpenAI is not configured")

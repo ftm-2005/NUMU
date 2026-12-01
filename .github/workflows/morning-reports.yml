@@ -1,0 +1,68 @@
+# Morning reports for pinned stock agents.
+#
+# Every day at 05:00 UTC (08:00 Doha) this researches each stock that
+# anyone has pinned, once, and saves the report on every account that
+# pinned it. Users see the fresh report as soon as they open the site.
+# Can also be run by hand from the Actions tab ("Run workflow").
+#
+# Needs these repository secrets (Settings -> Secrets and variables -> Actions),
+# the same values as on Vercel. Without them the job skips instead of failing:
+#   SUPABASE_URL, SUPABASE_KEY   (already there for the price update)
+#   OPENAI_API_KEY, OPENAI_MODEL
+#   SERPAPI_KEY                  (optional: without it, OpenAI web search is used)
+
+name: Morning agent reports
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: morning-reports
+  cancel-in-progress: false
+
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for secrets
+        id: check
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$OPENAI_API_KEY" ]; then
+            echo "Supabase or OpenAI secrets missing on this repo, skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.skip != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        if: steps.check.outputs.skip != 'true'
+        run: pip install -r requirements.txt
+
+      - name: Write today's reports
+        if: steps.check.outputs.skip != 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: python -m agents.morning_reports

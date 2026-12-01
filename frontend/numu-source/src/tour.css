@@ -54,3 +54,28 @@ html.tour-on, html.tour-on body { overflow: hidden; }
 /* New guest button (event mode) */
 .guest-btn { background: #0f5c3a; color: #fff; border-color: #0f5c3a; }
 .guest-btn:hover { background: #0b4a2f; border-color: #0b4a2f; }
+
+/* ---------- Level-up pop-up ---------- */
+.levelup-modal { max-width: 460px; overflow: hidden; }
+.levelup { position: relative; text-align: center; padding: 4px 4px 2px; }
+.levelup-confetti { position: absolute; inset: -60px -24px auto; height: 260px; pointer-events: none; overflow: hidden; }
+.levelup-confetti i { position: absolute; top: -12px; left: var(--x); width: 8px; height: 13px; border-radius: 2px;
+  background: hsl(var(--h) 70% 52%); animation: levelup-fall 1.9s var(--d) cubic-bezier(.25,.6,.4,1) both; }
+.levelup-confetti i:nth-child(3n) { width: 7px; height: 7px; border-radius: 50%; }
+@keyframes levelup-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(250px) rotate(540deg); opacity: 0; } }
+.levelup-badge { position: relative; width: 104px; height: 104px; margin: 6px auto 10px; border-radius: 50%;
+  display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #4fc483, #1E7A48 62%, #0f5c3a);
+  box-shadow: 0 0 0 8px rgba(30,122,72,.12), 0 14px 30px rgba(15,92,58,.35); animation: levelup-pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+.levelup-badge span { font-family: 'Rubik', system-ui, sans-serif; font-size: 50px; font-weight: 800; color: #fff; }
+@keyframes levelup-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.levelup-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #C4431A; }
+.levelup-name { margin: 2px 0 4px; font-size: 30px; line-height: 1.1; }
+.levelup-lede { margin: 0 0 14px; color: var(--muted, #4d5e56); }
+.levelup-prizes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; text-align: left; }
+.levelup-prizes li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #EEF5EF; }
+.levelup-prizes li > span { flex: 0 0 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 20px; color: #1E7A48; }
+.levelup-prizes strong { display: block; }
+.levelup-prizes small { display: block; color: var(--muted, #4d5e56); line-height: 1.35; }
+.levelup-next { margin: 0 0 16px; font-size: 14px; color: var(--muted, #4d5e56); }
+.levelup-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .levelup-confetti { display: none; } .levelup-badge { animation: none; } }

@@ -219,14 +219,9 @@ export function renderHomeAgentSummary(
                                 </p>
                               `
                               : `
-                                <p style="white-space:pre-wrap">
-                                  ${esc(
-                                    reportSummary(
-                                      agent,
-                                      stockResearch
-                                    )
-                                  )}
-                                </p>
+                                <p style="white-space:pre-wrap">${esc(
+                                  reportSummary(agent, stockResearch).trim()
+                                )}</p>
 
                               `
                           }
@@ -561,14 +556,9 @@ export function renderPinnedAgents(
                 </p>
               `
               : `
-                <p style="white-space:pre-wrap">
-                  ${esc(
-                    reportSummary(
-                      selected,
-                      stockResearch
-                    )
-                  )}
-                </p>
+                <p style="white-space:pre-wrap">${esc(
+                  reportSummary(selected, stockResearch).trim()
+                )}</p>
 
                 ${renderResearchResources(
                   selected,

@@ -27,11 +27,11 @@ export function renderPortfolio(
     return `<section class="panel">Loading wallet...</section>`;
   }
 
-  const holdings = Object.entries(portfolio.holdings);
+  const holdings = Object.entries(portfolio.holdings || {});
   const pinnedSymbols = new Set(
     pinnedAgents.map(agent => agent.symbol)
   );
-  const transactions = [...portfolio.transactions].reverse();
+  const transactions = [...(portfolio.transactions || [])].reverse();
 
   return `
     <header class="page-head">

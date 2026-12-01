@@ -64,8 +64,10 @@ def ask_musaid(request: TutorRequest):
             "language": request.language
         }
 
-    except Exception:
+    except Exception as exc:
+        print("[TUTOR ERROR]", repr(exc))
+        from api.openai_api import ai_error_message
         raise HTTPException(
             status_code=502,
-            detail="Musa'id is temporarily unavailable."
-        )
+            detail=ai_error_message(exc, "Musa'id is temporarily unavailable")
+        ) from exc

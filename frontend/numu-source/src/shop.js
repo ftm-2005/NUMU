@@ -39,7 +39,7 @@ function purchases(state) {
 export function shopBalance(state, seasonPoints) {
   // Always derive the amount earned from NUMU's existing season points events.
   // Never alter lesson XP, league score or historical season points.
-  const spent = purchases(state).reduce((sum, p) => sum + ITEM_BY_ID.get(p.id).price, 0);
+  const spent = purchases(state).reduce((sum, p) => sum + (p.gift ? 0 : ITEM_BY_ID.get(p.id).price), 0);
   return Math.max(0, Math.floor(Number(seasonPoints) || 0) - spent);
 }
 
@@ -65,6 +65,17 @@ export function buyShopItem(state, id, seasonPoints) {
   state[OWNED_KEY] = [...purchases(state), { id, price: item.price, at: new Date().toISOString() }];
   state[EQUIPPED_KEY] = { ...equippedShop(state), [item.category]: id };
   return { ok: true, message: `${item.name} unlocked and equipped!` };
+}
+
+export function shopItem(id) {
+  return ITEM_BY_ID.get(id) || null;
+}
+
+/** A free reward (level-up prize). Doesn't cost Season points. Returns false if already owned. */
+export function giftShopItem(state, id) {
+  if (!ITEM_BY_ID.has(id) || isOwned(state, id)) return false;
+  state[OWNED_KEY] = [...purchases(state), { id, price: 0, gift: true, at: new Date().toISOString() }];
+  return true;
 }
 
 export function equipShopItem(state, id) {

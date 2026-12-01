@@ -275,9 +275,11 @@ User's question:
             language=request.language
         )
     except Exception as exc:
+        print("[AGENT CHAT ERROR]", repr(exc))
+        from api.openai_api import ai_error_message
         raise HTTPException(
             status_code=502,
-            detail="Stock agent chat is temporarily unavailable."
+            detail=ai_error_message(exc, "Stock agent chat is temporarily unavailable")
         ) from exc
 
     return {

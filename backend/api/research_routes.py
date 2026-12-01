@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from api.qse_api import get_stock_price
 from agents.research_agent import research_company
 from api.serpapi_api import NewsSearchError
+from api.openai_api import ai_error_message
 
 router = APIRouter(
     prefix="/api/research",
@@ -63,5 +64,5 @@ def research_stock(request: ResearchRequest, authorization: str | None = Header(
 
         raise HTTPException(
             status_code=502,
-            detail="Company research is temporarily unavailable."
+            detail=ai_error_message(e, "Company research is temporarily unavailable")
         ) from e
