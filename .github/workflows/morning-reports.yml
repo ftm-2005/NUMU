@@ -1,8 +1,11 @@
 # Morning reports for pinned stock agents.
 #
-# Every day at 05:00 UTC (08:00 Doha) this researches each stock that
-# anyone has pinned, once, and saves the report on every account that
-# pinned it. Users see the fresh report as soon as they open the site.
+# Researches each stock that anyone has pinned, once a day, and saves the
+# report on every account that pinned it. Meant to be ready by 08:00 Doha.
+# GitHub can start scheduled jobs many hours late, so there are several start
+# times: the first that fires after midnight in Doha does the work, later ones
+# skip stocks that already have today's report. Off-the-hour minutes are less
+# busy on GitHub. Users see the fresh report as soon as they open the site.
 # Can also be run by hand from the Actions tab ("Run workflow").
 #
 # Needs these repository secrets (Settings -> Secrets and variables -> Actions),
@@ -15,7 +18,8 @@ name: Morning agent reports
 
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "17 17,19,21,22,23 * * *"   # late ones land after midnight in Doha (21:00 UTC)
+    - cron: "17 0-5 * * *"
   workflow_dispatch:
 
 permissions:
