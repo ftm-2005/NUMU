@@ -20,9 +20,10 @@ import { createLectures } from './lectures.js';
 
 const COPY = {
   en: {
-    placeholder: 'Ask about a Qatari stock, like “How is QNB doing?”',
-    chips: ['How is QNB doing?', 'Show me Ooredoo', 'Compare the banks', 'Why do prices swing?'],
+    placeholder: 'Ask about any Qatari company, like “How is Al Meera doing?”',
+    chips: ['How is Al Meera doing?', 'Show me Ooredoo', 'Compare Vodafone and Ooredoo', 'Why do prices swing?'],
     after: name => [`Compare ${name} with the market`, `Show ${name} over five years`, 'Why did it move like that?', 'How is Industries Qatar doing?'],
+    afterRecent: name => [`Compare ${name} with its sector`, `What usually moves ${name}?`, 'Why did it move like that?', 'Show me Nakilat'],
     fillers: ['Good question. Let me pull that up.', 'Sure, let me show you.', 'Okay, give me a second to draw it.'],
     you: 'You', claire: 'Claire',
     teach: title => `Teach me “${title}” using a real chart.`,
@@ -30,9 +31,10 @@ const COPY = {
     error: 'I couldn’t prepare that one. Try asking again.',
   },
   ar: {
-    placeholder: 'اسأل عن سهم قطري، مثل: «كيف أداء بنك قطر الوطني؟»',
-    chips: ['كيف أداء بنك قطر الوطني؟', 'أرني سهم أوريدو', 'قارن بين البنوك', 'لماذا تتقلب الأسعار؟'],
+    placeholder: 'اسأل عن أي شركة قطرية، مثل: «كيف أداء الميرة؟»',
+    chips: ['كيف أداء الميرة؟', 'أرني سهم أوريدو', 'قارن بين فودافون وأوريدو', 'لماذا تتقلب الأسعار؟'],
     after: name => [`قارن ${name} بالسوق`, `أرني ${name} خلال خمس سنوات`, 'لماذا تحرك بهذا الشكل؟', 'كيف أداء صناعات قطر؟'],
+    afterRecent: name => [`قارن ${name} بقطاعها`, `ما الذي يحرك ${name} عادةً؟`, 'لماذا تحرك بهذا الشكل؟', 'أرني سهم ناقلات'],
     fillers: ['سؤال جميل، دعني أعرض لك ذلك.', 'حسناً، لحظة أجهّز لك الرسم.', 'ممتاز، دعني أوضّح لك.'],
     you: 'أنت', claire: 'كلير',
     teach: title => `علّمني درس «${title}» باستخدام رسم بياني حقيقي.`,
@@ -397,7 +399,7 @@ async function ask(question, { ticker, topic } = {}) {
   await wait(1700);
   if (run !== st.run) return;
   chart.clear();
-  if (lesson.chart) setChips(COPY[st.lang].after(lesson.chart.name).map((q, k) => ({ q, ticker: k < 3 ? lesson.ticker : undefined })));
+  if (lesson.chart) setChips(COPY[st.lang][lesson.chart.mode === 'recent' ? 'afterRecent' : 'after'](lesson.chart.name).map((q, k) => ({ q, ticker: k < 3 ? lesson.ticker : undefined })));
 }
 
 /* ------------------------------------------------------------------ live session */

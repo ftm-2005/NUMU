@@ -14,8 +14,11 @@ server turns each cue into exact chart actions, so the chart always matches the 
 
 from __future__ import annotations
 
+import copy
+import difflib
 import hashlib
 import json
+import logging
 import math
 import random
 import re
@@ -23,6 +26,10 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from statistics import mean, pstdev
+
+from api.chart_recent import MIN_POINTS, MORE_COMPANIES, saved_closes
+
+log = logging.getLogger(__name__)
 
 HISTORY_DIR = Path(__file__).resolve().parent.parent / "snapshots" / "history"
 
@@ -39,7 +46,7 @@ COMPANIES = {
              "aliases": ["qnb", "qatar national bank", "national bank", "بنك قطر الوطني", "الوطني", "كيو ان بي", "كيو إن بي"]},
     "QIBK": {"short": "QIB", "ar": "مصرف قطر الإسلامي", "sector": "banks",
              "aliases": ["qib", "qatar islamic", "islamic bank", "مصرف قطر الإسلامي", "مصرف قطر الاسلامي", "قطر الإسلامي", "قطر الاسلامي"]},
-    "MARK": {"short": "Masraf Al Rayan", "ar": "مصرف الريان", "sector": "banks",
+    "MARK": {"short": "AlRayan Bank", "ar": "مصرف الريان", "sector": "banks",
              "aliases": ["masraf al rayan", "al rayan", "alrayan", "rayan", "الريان"]},
     "CBQK": {"short": "Commercial Bank", "ar": "البنك التجاري", "sector": "banks",
              "aliases": ["commercial bank", "cbq", "التجاري"]},
@@ -51,11 +58,11 @@ COMPANIES = {
              "aliases": ["ooredoo", "oredoo", "ooreedo", "أوريدو", "اوريدو", "أريدو"]},
     "QGTS": {"short": "Nakilat", "ar": "ناقلات", "sector": "shipping",
              "aliases": ["nakilat", "qatar gas transport", "gas transport", "ناقلات"]},
-    "QEWS": {"short": "Qatar Electricity and Water", "ar": "كهرباء وماء قطر", "sector": "utilities",
-             "aliases": ["qatar electricity", "electricity and water", "electricity", "qews", "كهرباء"]},
+    "QEWS": {"short": "Nebras Energy", "ar": "نبراس للطاقة", "sector": "utilities",
+             "aliases": ["nebras", "نبراس", "electricity and water company", "qatar electricity", "electricity and water", "electricity", "qews", "كهرباء"]},
     "BRES": {"short": "Barwa", "ar": "بروة", "sector": "realestate",
              "aliases": ["barwa", "بروة", "بروه"]},
-    "BLDN": {"short": "Baladna", "ar": "بلدنا", "sector": "consumer",
+    "BLDN": {"short": "Baladna", "ar": "بلدنا", "sector": "food",
              "aliases": ["baladna", "بلدنا"]},
     "QFLS": {"short": "Woqod", "ar": "وقود", "sector": "fuel",
              "aliases": ["woqod", "qatar fuel", "وقود"]},
@@ -92,7 +99,31 @@ SECTORS = {
         ("rate", "Interest rates", "أسعار الفائدة"),
         ("home", "Demand for property", "الطلب على العقار"),
         ("coins", "Rent levels", "مستويات الإيجار")]},
-    "consumer": {"en": "food companies", "ar": "شركات الأغذية", "peers": None, "drivers": [
+    "consumer": {"en": "consumer and service companies", "ar": "شركات السلع والخدمات", "peers": None, "drivers": [
+        ("cart", "Local demand", "الطلب المحلي"),
+        ("coins", "Running costs", "تكاليف التشغيل"),
+        ("home", "Population growth", "نمو عدد السكان")]},
+    "insurance": {"en": "insurance companies", "ar": "شركات التأمين", "peers": None, "drivers": [
+        ("doc", "Claims paid to customers", "التعويضات المدفوعة للعملاء"),
+        ("coins", "Income from investments", "دخل الاستثمارات"),
+        ("rate", "Interest rates", "أسعار الفائدة")]},
+    "transport": {"en": "transport and logistics companies", "ar": "شركات النقل والخدمات اللوجستية", "peers": None, "drivers": [
+        ("ship", "Trade and shipping activity", "حركة التجارة والشحن"),
+        ("fuel", "Fuel costs", "تكاليف الوقود"),
+        ("doc", "Long-term contracts", "العقود طويلة الأجل")]},
+    "finance": {"en": "investment and finance companies", "ar": "شركات الاستثمار والتمويل", "peers": None, "drivers": [
+        ("rate", "Interest rates", "أسعار الفائدة"),
+        ("coins", "Value of their investments", "قيمة استثماراتها"),
+        ("globe", "Activity in the market", "النشاط في السوق")]},
+    "diversified": {"en": "industrial and diversified groups", "ar": "المجموعات الصناعية والمتنوعة", "peers": None, "drivers": [
+        ("factory", "Demand for what they make and sell", "الطلب على منتجاتها وخدماتها"),
+        ("gov", "Government and project spending", "الإنفاق الحكومي على المشاريع"),
+        ("coins", "Running costs", "تكاليف التشغيل")]},
+    "other": {"en": "companies", "ar": "الشركات", "peers": None, "drivers": [
+        ("coins", "Company profits", "أرباح الشركة"),
+        ("globe", "The wider economy", "الاقتصاد العام"),
+        ("rate", "Interest rates", "أسعار الفائدة")]},
+    "food": {"en": "food companies", "ar": "شركات الأغذية", "peers": None, "drivers": [
         ("cart", "Local demand", "الطلب المحلي"),
         ("factory", "Feed and farming costs", "تكاليف الأعلاف والمزارع"),
         ("globe", "Expansion plans", "خطط التوسع")]},
@@ -102,7 +133,14 @@ SECTORS = {
         ("coins", "Dividend payouts", "توزيعات الأرباح")]},
 }
 
-TICKERS = list(COMPANIES)
+TICKERS = list(COMPANIES)        # the companies with a long saved history
+
+# Finer sectors than the exchange's, so "what moves it" fits the business.
+for _t in ("DBIS", "IHGS", "NLCS", "QOIS", "QFBQ"):
+    MORE_COMPANIES[_t]["sector"] = "finance"
+for _t in ("AHCS", "IGRD", "MCCS", "MHAR", "MKDM", "QGMD", "QIGD", "QIMD", "QNCD", "TQES", "GISS", "SIIS"):
+    MORE_COMPANIES[_t]["sector"] = "diversified"
+COMPANIES.update(MORE_COMPANIES)  # every other QSE company: recent saved prices (chart_recent.py)
 
 # ---------------------------------------------------------------------------
 # Loading and small helpers
@@ -308,23 +346,63 @@ def _norm(text: str) -> str:
     return f" {re.sub(r'[^0-9a-z؀-ۿ]+', ' ', text)} "
 
 
-def find_tickers(question: str) -> list[str]:
-    """Companies named in the question, in the order they appear."""
-    text = _norm(question)
-    hits = {}
+@lru_cache(maxsize=None)
+def _alias_patterns() -> list[tuple[str, re.Pattern]]:
+    out = []
     for ticker, info in COMPANIES.items():
-        for alias in [ticker.lower(), *info["aliases"]]:
+        for alias in {ticker.lower(), info["short"].lower(), info["ar"], *info["aliases"]}:
             key = _norm(alias).strip()
-            if not key:
+            if not key or key == "mark":  # an everyday English word; MARK in capitals is matched below
                 continue
-            if _ARABIC.search(key):
-                pos = text.find(key)
+            if _ARABIC.search(key):  # allow the joined words: and, so, with, like, for, the
+                pattern = rf"(?<![ء-ي])[وفبكل]?(?:ال)?{re.escape(key)}(?![ء-ي])"
             else:
-                match = re.search(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])", text)
-                pos = match.start() if match else -1
-            if pos >= 0 and (ticker not in hits or pos < hits[ticker]):
-                hits[ticker] = pos
-    return sorted(hits, key=hits.get)
+                pattern = rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])"
+            out.append((ticker, re.compile(pattern)))
+    return out
+
+
+def find_tickers(question: str) -> list[str]:
+    """Companies named in the question, in the order they appear.
+
+    The longest name wins where names overlap, so "Qatar Islamic Insurance"
+    is not also read as Qatar Islamic Bank."""
+    text = _norm(question)
+    spans = [(m.start(), m.end(), t) for t, pattern in _alias_patterns() for m in pattern.finditer(text)]
+    if re.search(r"\bMARK\b", question or ""):
+        at = text.find(" mark ") + 1
+        spans.append((at, at + 4, "MARK"))
+    taken: list[tuple[int, int, str]] = []
+    for start, end, ticker in sorted(spans, key=lambda x: x[0] - x[1]):
+        if all(end <= s or start >= e for s, e, _ in taken):
+            taken.append((start, end, ticker))
+    return list(dict.fromkeys(t for _, _, t in sorted(taken))) or _misspelled(text)
+
+
+# Everyday words that must not be guessed from a near match.
+_NO_GUESS = {"industries", "electricity", "cinema", "medical devices", "commercial bank",
+             "general insurance", "islamic bank", "national bank", "aluminium", "aluminum"}
+
+
+def _misspelled(text: str) -> list[str]:
+    """A company whose name is spelled almost right ("Oredooo", "Vodaphone")."""
+    words = text.split()
+    best = (0.0, None)
+    for ticker, info in COMPANIES.items():
+        for alias in {info["short"].lower(), *info["aliases"]}:
+            key = _norm(alias).strip()
+            joined = key.replace(" ", "")
+            if len(joined) < 6 or key in _NO_GUESS or _ARABIC.search(key):
+                continue
+            size = len(key.split())
+            for i in range(len(words) - size + 1):
+                chunk = "".join(words[i:i + size])
+                if chunk[:1] != joined[:1]:
+                    continue
+                score = difflib.SequenceMatcher(None, chunk, joined).ratio()
+                if score > best[0]:
+                    best = (score, ticker)
+    return [best[1]] if best[0] >= 0.86 else []
 
 
 # ---------------------------------------------------------------------------
@@ -392,9 +470,12 @@ def cue_menu(ticker: str, language: str, asked: list[str]) -> dict:
     if len(asked) >= 2:
         menu["compare_asked"] = "Compare the companies the learner named: " + ", ".join(
             f"{company_name(t, 'en')} {signed(facts(t)['change_6m'])}" for t in asked[:4]) + " over six months."
+    latest = (saved_closes([ticker]).get(ticker) or [(D[-1], C[-1])])[-1]
+    newer = (f" The chart ends on {L(D[-1])}. The newest saved price is {price(latest[1])} riyals on {L(latest[0])}; "
+             "use that one if you mention the latest price.") if latest[0] > D[-1] else ""
     menu["_context"] = (
         f"Daily swings: typically {vol['daily']:.1f}% a day, {calm} of the 12 big QSE stocks "
-        f"(rank {vol['rank']} of {vol['of']}, 1 is calmest). Last price {price(C[-1])} riyals on {L(D[-1])}."
+        f"(rank {vol['rank']} of {vol['of']}, 1 is calmest). Last price on the chart {price(C[-1])} riyals on {L(D[-1])}." + newer
     )
     return menu
 
@@ -464,9 +545,7 @@ def resolve_cue(cue: str, ticker: str, language: str, asked: list[str]) -> list[
             group = "market"
         return [{"type": "compare", "group": group}]
     if cue == "drivers":
-        s = SECTORS[sector]
-        title = (f"ما الذي يحرك {s['ar']} عادةً" if ar else f"What usually moves {s['en']}")
-        return [{"type": "drivers", "title": title, "items": [{"icon": d[0], "label": d[2] if ar else d[1]} for d in s["drivers"]]}]
+        return resolve_drivers(ticker, language)
     if cue == "whole_move_5y":
         v = f["change_5y"]
         return [{"type": "show", "range": "5Y"}, {"type": "move", "range": "5Y", "i0": 0, "i1": wn - 1, "tone": tone(v),
@@ -485,6 +564,13 @@ def resolve_cue(cue: str, ticker: str, language: str, asked: list[str]) -> list[
     if cue == "zoom_out":
         return [{"type": "zoom_out"}]
     return []
+
+
+def resolve_drivers(ticker: str, language: str) -> list[dict]:
+    s = SECTORS[COMPANIES[ticker]["sector"]]
+    ar = language == "ar"
+    title = (f"ما الذي يحرك {s['ar']} عادةً" if ar else f"What usually moves {s['en']}")
+    return [{"type": "drivers", "title": title, "items": [{"icon": d[0], "label": d[2] if ar else d[1]} for d in s["drivers"]]}]
 
 
 def chart_pack(ticker: str, language: str, asked: list[str]) -> dict:
@@ -566,12 +652,13 @@ def fallback_steps(ticker: str, language: str, asked: list[str]) -> list[dict]:
     big_i0, big_i1, big_v = (i0, i1, dp) if use_drop else (c0, c1, cp)
     sector = SECTORS[COMPANIES[ticker]["sector"]]
     d1, d2 = sector["drivers"][0], sector["drivers"][1]
+    last_en, last_ar = day_label(f["dates"][-1], "en", long=True), day_label(f["dates"][-1], "ar")
     peers = bool(sector["peers"])
 
     if ar:
         return [
             {"say": f"انظر إلى الرسم على اليمين. هذا سهم {name} خلال آخر ستة أشهر.", "cue": "show_6m", "tag": "آخر 6 أشهر"},
-            {"say": f"بدأ عند {price(C[0])} ريال، واليوم هو {price(C[-1])}. يعني {'ارتفع' if v6 >= 0 else 'انخفض'} حوالي {abs(round(v6))}٪.", "cue": "whole_move_6m", "tag": "الصورة الكاملة"},
+            {"say": f"بدأ عند {price(C[0])} ريال، ووصل إلى {price(C[-1])} في {last_ar}. يعني {'ارتفع' if v6 >= 0 else 'انخفض'} حوالي {abs(round(v6))}٪.", "cue": "whole_move_6m", "tag": "الصورة الكاملة"},
             {"say": f"لاحظ هذا الجزء. {'هبط' if use_drop else 'صعد'} {abs(round(big_v))}٪ خلال {big_i1 - big_i0} يوم تداول تقريباً.", "cue": "biggest_drop" if use_drop else "biggest_climb", "tag": "أكبر هبوط" if use_drop else "أكبر صعود"},
             {"say": f"تحركات مثل هذه ترتبط غالباً بعاملين مهمين: {d1[2]}، و{d2[2]}. وهما يؤثران كثيراً على {sector['ar']}.", "cue": "drivers", "tag": "لماذا يتحرك؟"},
             {"say": "هذه المسارات تُظهر حجم تقلباته الطبيعية في شهر. هي للتعلم فقط، وليست توقعاً.", "cue": "swings", "tag": "حجم التقلبات"},
@@ -579,7 +666,7 @@ def fallback_steps(ticker: str, language: str, asked: list[str]) -> list[dict]:
         ]
     return [
         {"say": f"Take a look at the chart on the right. This is {name} over the last six months.", "cue": "show_6m", "tag": "Last 6 months"},
-        {"say": f"It started at {price(C[0])} riyals, and today it's {price(C[-1])}. That's {'up' if v6 >= 0 else 'down'} about {abs(round(v6))} percent.", "cue": "whole_move_6m", "tag": "The big picture"},
+        {"say": f"It started at {price(C[0])} riyals, and by {last_en} it was {price(C[-1])}. That's {'up' if v6 >= 0 else 'down'} about {abs(round(v6))} percent.", "cue": "whole_move_6m", "tag": "The big picture"},
         {"say": f"Now see this part? It {'fell' if use_drop else 'climbed'} about {abs(round(big_v))} percent in {big_i1 - big_i0} trading days.", "cue": "biggest_drop" if use_drop else "biggest_climb", "tag": "Biggest drop" if use_drop else "Biggest climb"},
         {"say": f"Moves like this often come from {d1[1].lower()} or {d2[1].lower()}. Those matter a lot for {sector['en']}.", "cue": "drivers", "tag": "Why it moves"},
         {"say": "These lines show how big its normal swings are over a month. It's practice, not a prediction.", "cue": "swings", "tag": "Normal swings"},
@@ -616,6 +703,9 @@ Hard rules:
   on that step. The cue "none" keeps the current picture on screen while you keep talking about it.
 - Each step is spoken while its cue animates, so describe what the learner is seeing right then.
 - If the question is not about prices or companies, you may use the cue "none" for every step.
+- Answer what the learner asked first, then teach. Talk only about the company on the chart and the
+  companies in the cue menu. Never swap in a different company.
+- Saved prices are not live. Never call a price "today's" or "current". If you quote the last one, give its date.
 - "tag" is a 2 to 4 word label shown on screen for the step, in the learner's language."""
 
 BRAIN_SCHEMA = {
@@ -640,8 +730,9 @@ BRAIN_SCHEMA = {
 }
 
 
-def brain_prompt(question: str, ticker: str, language: str, asked: list[str], history: list[dict], topic: str | None) -> str:
-    menu = cue_menu(ticker, language, asked)
+def brain_prompt(question: str, ticker: str, language: str, asked: list[str], history: list[dict], topic: str | None,
+                 example: bool = False, recent: dict | None = None) -> str:
+    menu = recent_menu(recent, ticker) if recent else cue_menu(ticker, language, asked)
     context = menu.pop("_context")
     lines = [f"- {k}: {v}" for k, v in menu.items()]
     talk = "\n".join(f"{'Learner' if m.get('role') == 'user' else 'Claire'}: {m.get('content', '')[:300]}" for m in history[-4:])
@@ -650,11 +741,22 @@ def brain_prompt(question: str, ticker: str, language: str, asked: list[str], hi
         f"Use the Arabic company name: {company_name(ticker, 'ar')}."
         if language == "ar" else "Write in simple English."
     )
+    full = COMPANIES[ticker]["short"] if recent else f"{COMPANIES[ticker]['short']} ({load_history(ticker)['name']})"
+    if recent:
+        start = day_label(recent["dates"][0], "en", long=True)
+        data = ("Data: real prices NUMU saved on trading days; some days are missing. Talk only about this period. Never say "
+                f"six months or five years. If the learner asks for longer, say kindly that this chart starts on {start}. "
+                "Use 4 or 5 steps.")
+    else:
+        data = f"Data: saved daily prices from StockAnalysis.com, last day {day_label(facts(ticker)['dates'][-1], 'en', long=True)}."
+    example_line = (f"The learner did not name a company. {COMPANIES[ticker]['short']} is only an example: say so in one short "
+                    "phrase, and answer the general question." if example else "")
     return f"""{language_line}
 
-Company on the chart: {COMPANIES[ticker]['short']} ({load_history(ticker)['name']}), sector: {sector_name(ticker, 'en')}.
+Company on the chart: {full}, sector: {sector_name(ticker, 'en')}.
 {context}
-Prices are in Qatari riyals. Data: saved daily prices from StockAnalysis.com, last day {day_label(facts(ticker)['dates'][-1], 'en', long=True)}.
+Prices are in Qatari riyals. {data}
+{example_line}
 
 Cue menu (name: what the chart does, with the facts you may say):
 {chr(10).join(lines)}
@@ -664,65 +766,309 @@ Cue menu (name: what the chart does, with the facts you may say):
 Learner's question: {question}"""
 
 
-def ai_steps(question: str, ticker: str, language: str, asked: list[str], history: list[dict], topic: str | None) -> list[dict]:
+def _ask_json(instructions: str, prompt: str, name: str, schema: dict) -> dict:
     from api.openai_api import get_client  # imported here so the module loads without OpenAI configured
     from config import OPENAI_MODEL
 
     client = get_client()
     request = dict(
         model=OPENAI_MODEL,
-        instructions=BRAIN_RULES,
-        input=brain_prompt(question, ticker, language, asked, history, topic),
-        text={"format": {"type": "json_schema", "name": "lesson_steps", "schema": BRAIN_SCHEMA, "strict": True}},
+        instructions=instructions,
+        input=prompt,
+        text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
         store=False,
     )
     try:
         response = client.responses.create(**request, reasoning={"effort": "low"})
     except Exception:
         response = client.responses.create(**request)
-    steps = json.loads(response.output_text)["steps"]
+    return json.loads(response.output_text)
+
+
+def ai_steps(question: str, ticker: str, language: str, asked: list[str], history: list[dict], topic: str | None,
+             example: bool = False, recent: dict | None = None) -> list[dict]:
+    allowed = [c for c in recent_menu(recent, ticker) if c != "_context"] if recent else CUES
+    schema = copy.deepcopy(BRAIN_SCHEMA)
+    schema["properties"]["steps"]["items"]["properties"]["cue"]["enum"] = allowed
+    rules = BRAIN_RULES.replace("use show_6m or show_5y", "use show_recent") if recent else BRAIN_RULES
+    steps = _ask_json(rules, brain_prompt(question, ticker, language, asked, history, topic, example, recent),
+                      "lesson_steps", schema)["steps"]
     clean = []
     for step in steps[:7]:
         say = re.sub(r"\s+", " ", str(step.get("say", ""))).strip()
         if not say:
             continue
-        cue = step.get("cue") if step.get("cue") in CUES else "none"
+        cue = step.get("cue") if step.get("cue") in allowed else "none"
         clean.append({"say": say[:400], "cue": cue, "tag": str(step.get("tag", ""))[:40]})
     if not clean:
         raise ValueError("empty lesson")
     return clean
 
 
-def build_lesson(question: str, language: str = "en", ticker: str | None = None, context_ticker: str | None = None,
-                 history: list[dict] | None = None, topic: str | None = None, default_ticker: str = "QNBK") -> dict:
-    asked = find_tickers(question)
-    chosen = (ticker if ticker in COMPANIES else None) or (asked[0] if asked else None) \
-        or (context_ticker if context_ticker in COMPANIES else None) or default_ticker
-    if ticker in COMPANIES and ticker not in asked:
-        asked = [ticker, *asked]
+# ---------------------------------------------------------------------------
+# Which company is the learner asking about? (only when no name was matched)
+# ---------------------------------------------------------------------------
 
-    source = "ai"
-    try:
-        steps = ai_steps(question, chosen, language, asked, history or [], topic)
-    except Exception as error:  # no key, network, bad JSON: use the ready-made script
-        source = f"fallback ({type(error).__name__})"
-        steps = fallback_steps(chosen, language, asked)
+ROUTER_RULES = """Work out which Qatar Stock Exchange companies a learner's question is about.
+The question may be typed or heard by speech recognition, so names can be misspelled, in English or Arabic.
+- kind "companies": it names or clearly describes companies in the list, or a sector (then pick its 2 to 4 best known). Give their tickers.
+- kind "follow_up": it continues about the company already on screen ("why did it fall?", "show five years").
+- kind "general": a question about investing or the market that names no company.
+- kind "not_listed": it asks about a specific company, fund or coin that is not in the list. Put its name in "name".
+Never guess a company that only looks a little similar. Tickers must come from the list."""
 
-    played = []
-    for step in steps:
-        actions = resolve_cue(step["cue"], chosen, language, asked)
-        played.append({"say": step["say"], "tag": step["tag"], "cue": step["cue"], "actions": actions})
+ROUTER_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "properties": {
+        "kind": {"type": "string", "enum": ["companies", "follow_up", "general", "not_listed"]},
+        "tickers": {"type": "array", "items": {"type": "string"}},
+        "name": {"type": "string"},
+    },
+    "required": ["kind", "tickers", "name"],
+}
 
-    uses_chart = any(step["actions"] for step in played)
+
+# Used only when the AI can't be reached: words that clearly continue about the company on screen.
+_FOLLOW_UP = re.compile(r"\b(it|its|this|that|why|five years|market|sector)\b|لماذا|هذا|خمس سنوات|بالسوق", re.I)
+
+
+def route_question(question: str, context_ticker: str | None) -> dict:
+    listing = "\n".join(f"{t}: {c['short']} / {c['ar']} ({SECTORS[c['sector']]['en']})" for t, c in COMPANIES.items())
+    on_screen = COMPANIES[context_ticker]["short"] if context_ticker else "nothing yet"
+    found = _ask_json(ROUTER_RULES, f"Companies:\n{listing}\n\nOn screen: {on_screen}\nQuestion: {question}", "route", ROUTER_SCHEMA)
+    found["tickers"] = [t for t in dict.fromkeys(found["tickers"]) if t in COMPANIES][:4]
+    if found["kind"] == "companies" and not found["tickers"]:
+        found["kind"] = "not_listed"
+    return found
+
+
+def message_lesson(kind: str, language: str, context_ticker: str | None, name: str = "") -> dict:
+    """A short spoken answer with no chart, instead of showing the wrong company."""
+    ar = language == "ar"
+    name = re.sub(r"[^\w &.'-]+", " ", name or "").strip()[:40]
+    if kind == "not_listed":
+        say = [f"لم أجد {name or 'هذه الشركة'} بين شركات بورصة قطر." if ar else
+               f"I can't find {name or 'that company'} on the Qatar Stock Exchange, so I don't have a chart for it.",
+               "اسألني عن أي شركة قطرية مدرجة، مثل الميرة أو أوريدو أو ناقلات." if ar else
+               "Ask me about any listed Qatari company, like Al Meera, Ooredoo or Nakilat."]
+    elif kind == "no_prices":
+        say = [f"لا أستطيع الوصول إلى أسعار {name} الآن، لذلك لن أعرض رسماً خاطئاً." if ar else
+               f"I can't load the saved prices for {name} right now, and I won't show you the wrong chart.",
+               "حاول مرة أخرى بعد قليل، أو اسألني عن شركة أخرى." if ar else "Try again in a moment, or ask me about another company."]
+    else:
+        say = ["لم أتعرف على اسم الشركة. ما الشركة التي تريد رؤيتها؟" if ar else
+               "I didn't catch the company name. Which Qatari company would you like to see?"]
+    return {"ticker": context_ticker, "language": language, "source": kind, "chart": None,
+            "steps": [{"say": line, "tag": "", "cue": "none", "actions": []} for line in say]}
+
+
+# ---------------------------------------------------------------------------
+# Companies with recent saved prices only
+# ---------------------------------------------------------------------------
+
+
+def recent_data(chosen: str, asked: list[str]) -> dict | None:
+    """Saved prices on the dates every asked company has. None if there are too few."""
+    names = list(dict.fromkeys([chosen, *asked[:4]]))[:4]
+    sector = COMPANIES[chosen]["sector"]
+    mates = [t for t, c in COMPANIES.items() if c["sector"] == sector and t not in names][:8]
+    saved = {t: dict(v) for t, v in saved_closes([*names, *mates]).items()}
+    if len(saved.get(chosen, {})) < MIN_POINTS:
+        return None
+    names = [t for t in names if len(saved.get(t, {})) >= MIN_POINTS]
+    shared = set.intersection(*(set(saved[t]) for t in names))
+    if len(shared) < MIN_POINTS:
+        names, shared = [chosen], set(saved[chosen])
+    dates = sorted(shared)
+    peers = [t for t in names[1:] if COMPANIES[t]["sector"] == sector]
+    peers += [t for t in mates if all(d in saved.get(t, {}) for d in dates)]
+    series = {t: [saved[t][d] for d in dates] for t in [*names, *peers[:3]]}
+    closes = series[chosen]
+    n = len(closes)
     return {
-        "ticker": chosen,
-        "language": language,
-        "source": source,
-        "chart": chart_pack(chosen, language, asked) if uses_chart else None,
-        "steps": played,
+        "dates": dates, "closes": closes, "n": n, "series": series,
+        "asked": names if len(names) > 1 else [],
+        "sector": [chosen, *peers[:3]],
+        "hi": max(range(n), key=lambda i: closes[i]), "lo": min(range(n), key=lambda i: closes[i]),
+        "drop": _max_drop(closes), "climb": _max_climb(closes), "change": pct(closes[0], closes[-1]),
     }
 
 
+def _moves(r: dict, tickers: list[str]) -> str:
+    return ", ".join(f"{company_name(t, 'en')} {signed(pct(r['series'][t][0], r['series'][t][-1]))}" for t in tickers)
+
+
+def recent_menu(r: dict, ticker: str) -> dict:
+    D, C = r["dates"], r["closes"]
+    L = lambda iso: day_label(iso, "en", long=True)
+    i0, i1, dp = r["drop"]
+    c0, c1, cp = r["climb"]
+    sector = SECTORS[COMPANIES[ticker]["sector"]]
+    menu = {
+        "show_recent": f"Draw all its saved prices ({L(D[0])} to {L(D[-1])}).",
+        "whole_move": f"Highlight the whole period: {price(C[0])} to {price(C[-1])} riyals, {signed(r['change'])}.",
+        "high": f"Mark the highest saved price: {price(C[r['hi']])} riyals on {L(D[r['hi']])}.",
+        "low": f"Mark the lowest saved price: {price(C[r['lo']])} riyals on {L(D[r['lo']])}.",
+        "drivers": f"Show a card of things that usually move {sector['en']}: " + ", ".join(d[1] for d in sector["drivers"]) + ".",
+        "zoom_out": "Zoom back out to the full chart.",
+        "none": "No chart change. Just talk.",
+    }
+    if i1 > i0:
+        menu["biggest_drop"] = f"Zoom into the biggest fall: {price(C[i0])} on {L(D[i0])} down to {price(C[i1])} on {L(D[i1])}, {signed(dp)}."
+    if c1 > c0:
+        menu["biggest_climb"] = f"Zoom into the biggest climb: {price(C[c0])} on {L(D[c0])} up to {price(C[c1])} on {L(D[c1])}, {signed(cp)}."
+    if len(r["sector"]) > 1:
+        menu["compare_sector"] = f"Compare with other {sector['en']} over this period: {_moves(r, r['sector'])}."
+    if r["asked"]:
+        menu["compare_asked"] = f"Compare the companies the learner named over this period: {_moves(r, r['asked'])}."
+    menu["_context"] = f"Last saved price {price(C[-1])} riyals on {L(D[-1])}."
+    return menu
+
+
+def recent_actions(cue: str, ticker: str, language: str, r: dict) -> list[dict]:
+    D, C, n = r["dates"], r["closes"], r["n"]
+    ar = language == "ar"
+    lab = lambda iso: day_label(iso, language)
+    tone = lambda v: "up" if v >= 0 else "down"
+    if cue == "show_recent":
+        return [{"type": "show", "range": "6M"}]
+    if cue == "whole_move":
+        return [{"type": "zoom_out"}, {"type": "move", "range": "6M", "i0": 0, "i1": n - 1, "tone": tone(r["change"]),
+                 "label": signed(r["change"]), "sub": f"{lab(D[0])} → {lab(D[-1])}"}]
+    if cue in ("high", "low"):
+        i = r["hi"] if cue == "high" else r["lo"]
+        word = ("أعلى سعر" if cue == "high" else "أدنى سعر") if ar else ("Highest" if cue == "high" else "Lowest")
+        return [{"type": "zoom_out"}, {"type": "marker", "range": "6M", "i": i, "kind": cue, "label": f"{word} {price(C[i])}", "sub": lab(D[i])}]
+    if cue in ("biggest_drop", "biggest_climb"):
+        i0, i1, v = r["drop"] if cue == "biggest_drop" else r["climb"]
+        return [_zoom("6M", i0, i1, n, pad=1), {"type": "move", "range": "6M", "i0": i0, "i1": i1, "tone": tone(v),
+                 "label": signed(v), "sub": f"{lab(D[i0])} → {lab(D[i1])}"}]
+    if cue in ("compare_sector", "compare_asked"):
+        return [{"type": "compare", "group": cue.split("_")[1]}]
+    if cue == "drivers":
+        return resolve_drivers(ticker, language)
+    return [{"type": "zoom_out"}] if cue == "zoom_out" else []
+
+
+def recent_pack(ticker: str, language: str, r: dict) -> dict:
+    ar = language == "ar"
+    D, C = r["dates"], r["closes"]
+    s = SECTORS[COMPANIES[ticker]["sector"]]
+
+    def group(tickers, title):
+        return {"title": title, "series": [{"ticker": t, "label": company_name(t, language),
+                "values": [round(pct(r["series"][t][0], c), 3) for c in r["series"][t]]} for t in tickers]}
+
+    compare = {}
+    if len(r["sector"]) > 1:
+        compare["sector"] = group(r["sector"], f"مقارنة مع {s['ar']}" if ar else f"vs other {s['en']}")
+    if r["asked"]:
+        compare["asked"] = group(r["asked"], "المقارنة التي طلبتها" if ar else "The companies you asked about")
+    return {
+        "ticker": ticker, "name": company_name(ticker, language), "full_name": COMPANIES[ticker]["short"],
+        "sector": sector_name(ticker, language), "currency": "QAR", "mode": "recent",
+        "source": "NUMU saved prices (StockAnalysis.com)", "as_of": D[-1],
+        "ranges": {"6M": {"kind": "line", "dates": D, "c": C}},
+        "tiles": [
+            {"key": "change", "label": "التغير في هذه الفترة" if ar else "Change on this chart", "value": signed(r["change"]),
+             "tone": "up" if r["change"] >= 0 else "down"},
+            {"key": "range", "label": "النطاق" if ar else "Price range", "value": f"{price(C[r['lo']])}–{price(C[r['hi']])}"},
+            {"key": "last", "label": "آخر سعر محفوظ" if ar else "Last saved price", "value": price(C[-1]), "note": day_label(D[-1], language)},
+            {"key": "days", "label": "أيام محفوظة" if ar else "Days saved", "value": str(r["n"])},
+        ],
+        "compare": compare,
+    }
+
+
+def recent_fallback(ticker: str, language: str, r: dict) -> list[dict]:
+    """The ready-made script for a company with recent prices only."""
+    ar = language == "ar"
+    D, C, v = r["dates"], r["closes"], r["change"]
+    name = company_name(ticker, language)
+    lab = lambda iso: day_label(iso, language, long=True)
+    s = SECTORS[COMPANIES[ticker]["sector"]]
+    d1, d2 = s["drivers"][0], s["drivers"][1]
+    size = f"{abs(v):.1f}"
+    if ar:
+        steps = [
+            {"say": f"انظر إلى الرسم. هذه أسعار {name} من {lab(D[0])} إلى {lab(D[-1])}.", "cue": "show_recent", "tag": "الأسعار المحفوظة"},
+            {"say": f"بدأ عند {price(C[0])} ريال ووصل إلى {price(C[-1])}. {'ارتفع' if v >= 0 else 'انخفض'} حوالي {size} بالمئة.", "cue": "whole_move", "tag": "الصورة الكاملة"},
+            {"say": f"أعلى سعر هنا كان {price(C[r['hi']])} ريال في {lab(D[r['hi']])}.", "cue": "high", "tag": "أعلى سعر"},
+            {"say": f"غالباً ما تتأثر {s['ar']} بعاملين: {d1[2]}، و{d2[2]}.", "cue": "drivers", "tag": "لماذا يتحرك؟"}]
+        if r["asked"]:
+            steps.append({"say": "وهذه هي الشركات التي ذكرتها، جنباً إلى جنب. ماذا تلاحظ؟", "cue": "compare_asked", "tag": "مقارنة"})
+        elif len(r["sector"]) > 1:
+            steps.append({"say": f"وهذه مقارنة مع {s['ar']} الأخرى. ماذا تلاحظ؟", "cue": "compare_sector", "tag": "مقارنة"})
+        return steps
+    steps = [
+        {"say": f"Take a look at the chart. This is {name}, from {lab(D[0])} to {lab(D[-1])}.", "cue": "show_recent", "tag": "Saved prices"},
+        {"say": f"It went from {price(C[0])} riyals to {price(C[-1])}. That's {'up' if v >= 0 else 'down'} about {size} percent.", "cue": "whole_move", "tag": "The big picture"},
+        {"say": f"See this point? The highest price here was {price(C[r['hi']])} riyals, on {lab(D[r['hi']])}.", "cue": "high", "tag": "Highest price"},
+        {"say": f"Moves like this can come from {d1[1].lower()} or {d2[1].lower()}. Those often matter for {s['en']}.", "cue": "drivers", "tag": "Why it moves"}]
+    if r["asked"]:
+        steps.append({"say": "And here are the companies you named, side by side. Which one moved most?", "cue": "compare_asked", "tag": "Side by side"})
+    elif len(r["sector"]) > 1:
+        steps.append({"say": f"And here it is next to other {s['en']}. What do you notice?", "cue": "compare_sector", "tag": "Its sector"})
+    return steps
+
+
+def build_lesson(question: str, language: str = "en", ticker: str | None = None, context_ticker: str | None = None,
+                 history: list[dict] | None = None, topic: str | None = None, default_ticker: str = "QNBK") -> dict:
+    ticker = ticker if ticker in COMPANIES else None
+    context_ticker = context_ticker if context_ticker in COMPANIES else None
+    asked = find_tickers(question)
+    example = False
+
+    if ticker:
+        chosen = ticker
+        asked = [ticker, *(t for t in asked if t != ticker)]
+    elif asked:
+        chosen = asked[0]
+    else:
+        # No name matched: work out what was meant. Never quietly show another company.
+        try:
+            route = route_question(question, context_ticker)
+        except Exception as error:
+            log.warning("Could not route the question: %s", type(error).__name__)
+            route = {"kind": "follow_up" if context_ticker and _FOLLOW_UP.search(question) else "general" if topic else "unclear", "tickers": [], "name": ""}
+        if route["kind"] in ("not_listed", "unclear"):
+            return message_lesson(route["kind"], language, context_ticker, route["name"])
+        if route["kind"] == "companies":
+            asked = route["tickers"]
+            chosen = asked[0]
+        elif context_ticker:
+            chosen = context_ticker
+        else:
+            chosen, example = default_ticker, True
+
+    # If any company has only recent prices, use recent prices for all of them so the comparison is fair.
+    recent = None
+    if any(t not in TICKERS for t in [chosen, *asked[:4]]):
+        recent = recent_data(chosen, asked)
+        if recent is None:
+            if chosen not in TICKERS:
+                return message_lesson("no_prices", language, context_ticker, company_name(chosen, language))
+            asked = [t for t in asked if t in TICKERS]
+
+    source = "ai"
+    try:
+        steps = ai_steps(question, chosen, language, asked, history or [], topic, example, recent)
+    except Exception as error:  # no key, network, bad JSON: use the ready-made script
+        source = f"fallback ({type(error).__name__})"
+        steps = recent_fallback(chosen, language, recent) if recent else fallback_steps(chosen, language, asked)
+
+    played = []
+    for step in steps:
+        actions = (recent_actions(step["cue"], chosen, language, recent) if recent
+                   else resolve_cue(step["cue"], chosen, language, asked))
+        played.append({"say": step["say"], "tag": step["tag"], "cue": step["cue"], "actions": actions})
+
+    pack = None
+    if any(step["actions"] for step in played):
+        pack = recent_pack(chosen, language, recent) if recent else chart_pack(chosen, language, asked)
+    return {"ticker": chosen, "language": language, "source": source, "chart": pack, "steps": played}
+
+
 def stock_list() -> list[dict]:
-    return [{"ticker": t, "short": c["short"], "ar": c["ar"], "name": load_history(t)["name"],
+    return [{"ticker": t, "short": c["short"], "ar": c["ar"], "name": load_history(t)["name"] if t in TICKERS else c["short"],
              "sector": SECTORS[c["sector"]]["en"]} for t, c in COMPANIES.items()]

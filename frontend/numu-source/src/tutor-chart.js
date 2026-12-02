@@ -19,10 +19,10 @@ const MONTHS = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
   ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] };
 const TEXT = {
   en: { emptyTitle: 'Charts appear here', emptyBody: 'Ask Claire about a Qatari stock. She draws it, zooms in and explains every move.',
-    thinking: 'Pulling up the chart', step: 'STEP', log: 'Lesson log', daily: 'daily candles', weekly: 'weekly closes',
+    thinking: 'Pulling up the chart', step: 'STEP', log: 'Lesson log', daily: 'daily candles', saved: 'saved prices', recent: 'Recent', savedSource: 'Source: NUMU saved prices (StockAnalysis.com)', weekly: 'weekly closes',
     zoom: 'zoom', paths: 'practice paths', now: 'now', notForecast: 'NOT A FORECAST', source: 'Source: StockAnalysis.com' },
   ar: { emptyTitle: 'هنا تظهر الرسوم البيانية', emptyBody: 'اسأل كلير عن أي سهم قطري. سترسمه وتقرّب الصورة وتشرح كل حركة.',
-    thinking: 'جارٍ تجهيز الرسم البياني', step: 'خطوة', log: 'سجل الدرس', daily: 'شمعة يومية', weekly: 'إغلاق أسبوعي',
+    thinking: 'جارٍ تجهيز الرسم البياني', step: 'خطوة', log: 'سجل الدرس', daily: 'شمعة يومية', saved: 'سعر محفوظ', recent: 'الأخيرة', savedSource: 'المصدر: أسعار نمو المحفوظة (StockAnalysis.com)', weekly: 'إغلاق أسبوعي',
     zoom: 'تقريب', paths: 'مسار تدريبي', now: 'الآن', notForecast: 'ليس توقعاً', source: 'المصدر: StockAnalysis.com' },
 };
 
@@ -183,6 +183,12 @@ class ChartStage {
       this.R[key] = { key, kind: r.kind, dates: r.dates, c: r.c, o: r.o || null, h: r.h || r.c, l: r.l || r.c, v: r.v || null, n: r.c.length };
     }
     const e = this.el;
+    const recent = pack.mode === 'recent';   // recent saved prices only, no long history
+    e.ranges.querySelectorAll('span').forEach(x => {
+      x.textContent = recent && x.dataset.r === '6M' ? TEXT[this.lang].recent : x.dataset.r;
+      x.hidden = !pack.ranges[x.dataset.r];
+    });
+    e.ranges.parentElement.querySelector('.tc-src').textContent = recent ? TEXT[this.lang].savedSource : TEXT[this.lang].source;
     e.name.textContent = pack.name;
     e.meta.textContent = `QSE: ${pack.ticker} · ${pack.sector}`;
     e.logoTxt.textContent = pack.ticker.slice(0, 2);
@@ -351,7 +357,7 @@ class ChartStage {
       this.countTiles();
     }
     const s = this.S;
-    this.log(`${this.pack.ticker} · ${s.n} ${range === '6M' ? TEXT[this.lang].daily : TEXT[this.lang].weekly}`);
+    this.log(`${this.pack.ticker} · ${s.n} ${this.pack.mode === 'recent' ? TEXT[this.lang].saved : range === '6M' ? TEXT[this.lang].daily : TEXT[this.lang].weekly}`);
     this.scan();
     await this.tween(sc, { reveal: 1 }, first ? 1900 : 1500, ease.io);
     sc.revealing = false;
@@ -793,7 +799,7 @@ class ChartStage {
         if (span > 70) { if (y !== py) label = String(y); }
         else if (m !== pm && (m - 1) % 3 === 0) label = `${MONTHS[this.lang][m - 1]} ${String(y).slice(2)}`;
       } else if (span > 34) { if (m !== pm) label = MONTHS[this.lang][m - 1]; }
-      else if (i % 5 === 0) label = `${d} ${MONTHS[this.lang][m - 1]}`;
+      else if (i % (s.n < 34 ? 2 : 5) === 0) label = `${d} ${MONTHS[this.lang][m - 1]}`;
       if (!label) continue;
       const x = this.X(i);
       if (x - lastX < 46) continue;
