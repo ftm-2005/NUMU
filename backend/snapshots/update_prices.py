@@ -39,6 +39,9 @@ def main():
     for session_date, result in scored.items():
         print(f"Challenge {session_date}: {result}")
 
+    if summary.get("filled"):
+        print(f"Filled in the missing day {summary['filled']}.")
+
     if summary["saved"]:
         print(
             f"Saved {summary['stocks']} closing prices "

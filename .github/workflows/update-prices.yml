@@ -1,10 +1,11 @@
 # Saves the day's QSE closing prices to Supabase.
 #
-# Runs twice per trading day:
-# - Sunday to Thursday at 17:00 UTC (20:00 Doha), after the 13:15 close
-# - Monday to Friday at 03:00 UTC (06:00 Doha), to catch a source that
-#   published the close late. If the evening run already saved it, the
-#   morning run sees unchanged prices and saves nothing.
+# GitHub can start scheduled jobs many hours late, so there are several start
+# times between one close (13:15 Doha) and the next open (09:30 Doha). Extra
+# runs see unchanged prices and save nothing. A run that lands while the market
+# is open saves nothing either, so a close is never replaced by a mid-session
+# price. A Sunday the source never shows is filled in by the next run.
+#
 # Can also be run by hand from the Actions tab ("Run workflow").
 #
 # Needs two repository secrets (Settings -> Secrets and variables -> Actions).
@@ -16,8 +17,8 @@ name: Update QSE prices
 
 on:
   schedule:
-    - cron: "0 17 * * 0-4"
-    - cron: "0 3 * * 1-5"
+    - cron: "23 11,13,15,17,20 * * 0-4"   # after the close
+    - cron: "23 0,3 * * 1-5"              # before the next open
   workflow_dispatch:
 
 permissions:
